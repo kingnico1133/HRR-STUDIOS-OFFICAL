@@ -461,7 +461,7 @@ class Bullet{
     if(this.star){c.save();c.translate(this.x,this.y);c.rotate(performance.now()/300);c.globalCompositeOperation='lighter';c.strokeStyle='#fff7b0';c.lineWidth=2;c.shadowBlur=16;c.shadowColor='#ffe14a';for(let k=0;k<4;k++){c.rotate(Math.PI/2);c.beginPath();c.moveTo(0,0);c.lineTo(0,-this.sz*2.3);c.stroke();}c.restore();}
     if(this.beam&&this.trail.length>1){c.save();c.globalCompositeOperation='lighter';c.strokeStyle=this.col;c.lineWidth=this.sz*1.6;c.shadowBlur=18;c.shadowColor=this.col;c.globalAlpha=.8;c.beginPath();c.moveTo(this.trail[0].x,this.trail[0].y);c.lineTo(this.x,this.y);c.stroke();c.lineWidth=1.6;c.strokeStyle='#fff';c.stroke();c.restore();}
     for(let i=0;i<this.trail.length;i++){c.save();c.globalAlpha=(i/this.trail.length)*.4;c.fillStyle=this.col;c.beginPath();c.arc(this.trail[i].x,this.trail[i].y,this.sz*(i/this.trail.length)*.85,0,Math.PI*2);c.fill();c.restore();}
-    if(GQ>=2){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=GQ>=3?.75:.5;const hs=this.sz*(this.explode?7:5);c.drawImage(glowSprite(this.col),this.x-hs,this.y-hs,hs*2,hs*2);c.restore();}c.save();c.shadowBlur=this.explode?22:12;c.shadowColor=this.col;c.fillStyle=this.col;c.beginPath();c.arc(this.x,this.y,this.sz,0,Math.PI*2);c.fill();c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(this.x-this.sz*.28,this.y-this.sz*.28,this.sz*.32,0,Math.PI*2);c.fill();c.restore();
+    if(GQ>=2){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=GQ>=3?.38:.5;const hs=this.sz*(this.explode?6:4.5);c.drawImage(glowSprite(this.col),this.x-hs,this.y-hs,hs*2,hs*2);c.restore();}c.save();c.shadowBlur=this.explode?22:12;c.shadowColor=this.col;c.fillStyle=this.col;c.beginPath();c.arc(this.x,this.y,this.sz,0,Math.PI*2);c.fill();c.fillStyle='rgba(255,255,255,.75)';c.beginPath();c.arc(this.x-this.sz*.28,this.y-this.sz*.28,this.sz*.32,0,Math.PI*2);c.fill();c.restore();
   }
 }
 
@@ -558,7 +558,7 @@ class Enemy{
     if(this.dead)return;
     const spA=this.spawnT>0?easeOut(1-this.spawnT/.35):1;
     const al=(this.type==='ghost'?this.ghostA:1)*spA;
-    if(GQ>=2&&this.spawnT<=0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=(this.type==='ghost'?this.ghostA:1)*(GQ>=3?.55:.35);const hs=this.sz*(this.type==='boss'?3.2:2.6);c.drawImage(glowSprite(this.col),this.x-hs,this.y-hs,hs*2,hs*2);c.restore();}
+    if(GQ>=2&&this.spawnT<=0){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=(this.type==='ghost'?this.ghostA:1)*(GQ>=3?.38:.35);const hs=this.sz*(this.type==='boss'?3.2:2.6);c.drawImage(glowSprite(this.col),this.x-hs,this.y-hs,hs*2,hs*2);c.restore();}
     c.save();c.globalAlpha=al;
     const fc=this.hurtT>0?'#fff':this.col;
     c.shadowBlur=this.hurtT>0?30:18;c.shadowColor=this.hurtT>0?'#fff':this.col;
@@ -674,7 +674,7 @@ class Player{
       const tg=c.createRadialGradient(tx,ty,0,tx,ty,this.sz*.9);tg.addColorStop(0,`rgba(${rgbOf(curSkin().thr[0])},${this.thruster*.55})`);tg.addColorStop(1,'transparent');
       c.save();c.fillStyle=tg;c.beginPath();c.arc(tx,ty,this.sz*.9,0,Math.PI*2);c.fill();c.restore();
     }
-    if(GQ>=1){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=GQ>=3?.5:.28;c.drawImage(glowSprite(curSkin().glow),this.x-this.sz*2.6,this.y-this.sz*2.6,this.sz*5.2,this.sz*5.2);c.restore();}
+    if(GQ>=1){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=GQ>=3?.3:.28;c.drawImage(glowSprite(curSkin().glow),this.x-this.sz*2.6,this.y-this.sz*2.6,this.sz*5.2,this.sz*5.2);c.restore();}
     c.save();c.translate(this.x,this.y);c.rotate(this.angle);
     drawShip(c,curSkin(),this.sz,this.hurtF>0,this.shieldF>0,WEAPONS[this.weapon].col);
     c.restore();
@@ -1819,12 +1819,12 @@ class Game{
   _post(c){
     if(!this._bl){this._bl=[document.createElement('canvas'),document.createElement('canvas')];this._np=null;this._noise=makeNoise();this._scan=makeScan();}
     const cw=canvas.width,ch=canvas.height,[a,b]=this._bl,aw=Math.max(2,cw>>2),ah=Math.max(2,ch>>2);
-    if(a.width!==aw){a.width=aw;a.height=ah;b.width=aw>>1;b.height=ah>>1;}
+    if(a.width!==aw||a.height!==ah){a.width=aw;a.height=ah;b.width=Math.max(1,aw>>1);b.height=Math.max(1,ah>>1);}
     const ax=a.getContext('2d'),bx=b.getContext('2d');ax.imageSmoothingQuality='high';bx.imageSmoothingQuality='high';
-    ax.globalCompositeOperation='copy';ax.filter=FILT?'brightness(.75) contrast(1.9)':'none';ax.drawImage(canvas,0,0,aw,ah);ax.filter='none';
+    ax.globalCompositeOperation='copy';ax.filter=FILT?'brightness(.9) contrast(1.35)':'none';ax.drawImage(canvas,0,0,aw,ah);ax.filter='none';
     bx.globalCompositeOperation='copy';bx.drawImage(a,0,0,b.width,b.height);
     c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';
-    c.globalAlpha=FILT?.55:.2;c.drawImage(a,0,0,cw,ch);c.globalAlpha=FILT?.75:.26;c.drawImage(b,0,0,cw,ch);c.restore();
+    c.globalAlpha=FILT?.28:.14;c.drawImage(a,0,0,cw,ch);c.globalAlpha=FILT?.12:.06;c.drawImage(b,0,0,cw,ch);c.restore();
     c.save();c.setTransform(RSX,0,0,RSY,0,0);
     if(!this._np){this._np=c.createPattern(this._noise,'repeat');this._sp=c.createPattern(this._scan,'repeat');}
     c.globalAlpha=.07;c.save();c.translate(rInt(0,127),rInt(0,127));c.fillStyle=this._np;c.fillRect(-128,-128,W+128,H+128);c.restore();
