@@ -27,7 +27,7 @@
       const button = document.getElementById('fullscreenBtn');
       const status = document.getElementById('fullscreenStatus');
       const touchDevice = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-      if (!touchDevice) { button.remove(); status.remove(); return; }
+      if (!touchDevice || window.self !== window.top) { button.remove(); status.remove(); return; }
 
       const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
       const showStatus = message => {
