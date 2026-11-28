@@ -1981,7 +1981,7 @@ class Game{
     if(this._pst!==this.state){if(this.touch&&this.touch.isMobile)this.touch.reset();if(this.state===ST.MENU)GAME_HOOKS.onMenu();if(this._pst!==undefined&&this._pst!==ST.LOADING&&this.state!==ST.LOADING)this.fadeA=.85;this._pst=this.state;}
     this._drawInner();
     if(GQ===3)this._post(ctx);
-    if(OPT.fps){const f=1/Math.max(.001,this._rawdt||.016);this._fps=lerp(this._fps||60,Math.min(f,240),.08);ctx.save();ctx.font='bold 11px "Courier New"';ctx.textAlign='left';ctx.fillStyle=this._fps<30?'#ff5a5a':this._fps<50?'#ffcc44':'#44ff88';ctx.fillText(Math.round(this._fps)+' FPS · '+GQN[GQ],8,H-8);ctx.restore();}
+    if(OPT.fps){const f=1/Math.max(.001,this._rawdt||.016);this._fps=lerp(this._fps||60,Math.min(f,240),.08);ctx.save();ctx.font='bold 11px "Courier New"';ctx.textAlign='right';ctx.fillStyle=this._fps<30?'#ff5a5a':this._fps<50?'#ffcc44':'#44ff88';ctx.fillText(Math.round(this._fps)+' FPS · '+GQN[GQ],W-12,H-12);ctx.restore();}
     if(this.fadeA>0){this.fadeA=Math.max(0,this.fadeA-fdt*3.2);ctx.save();ctx.globalAlpha=this.fadeA;ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);ctx.restore();}
   }
   _drawInner(){
@@ -2056,10 +2056,12 @@ let RS=1,RSX=1,RSY=1;
 function resize(){
   const dpr=window.devicePixelRatio||1;
   if(IS_TOUCH){
-    const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight),k=clamp(dpr,1,1.5);
-    canvas.style.width=w+'px';canvas.style.height=h+'px';
-    canvas.width=Math.round(w*k);canvas.height=Math.round(h*k);
-    RSX=canvas.width/W;RSY=canvas.height/H;RS=RSX;
+    // Keep the original 3:2 game canvas ratio on every phone; never stretch the game.
+    const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+    const fit=Math.min(w/W,h/H),k=clamp(fit*dpr,1,2);
+    canvas.style.width=(W*fit)+'px';canvas.style.height=(H*fit)+'px';
+    canvas.width=Math.round(W*k);canvas.height=Math.round(H*k);
+    RS=RSX=RSY=k;
   }else{
     const scale=Math.min(innerWidth/W,innerHeight/H),k=clamp(scale*dpr,1,2.5);
     canvas.style.width=(W*scale)+'px';canvas.style.height=(H*scale)+'px';
