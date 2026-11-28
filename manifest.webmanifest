@@ -1,0 +1,11 @@
+{
+  "id": "./void-breach.html",
+  "name": "VOID BREACH — HRR Studios",
+  "short_name": "VOID BREACH",
+  "description": "Play VOID BREACH by HRR Studios.",
+  "start_url": "./void-breach.html#play",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070708",
+  "theme_color": "#070708"
+}
