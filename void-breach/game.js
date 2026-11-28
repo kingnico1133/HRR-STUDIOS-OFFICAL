@@ -918,7 +918,7 @@ const ST={SPLASH:-1,LOADING:0,MENU:1,PLAY:2,BOSS:3,STATS:4,UPGRADE:5,OVER:6,WIN:
 // ── GAME ──────────────────────────────────────────────────────────────────────
 class Game{
   constructor(){
-    CUR=this;this.state=ST.SPLASH; this.keys={}; this.mouse={x:W/2,y:H/2,down:false};
+    CUR=this;this.state=ST.MENU; this.keys={}; this.mouse={x:W/2,y:H/2,down:false};
     this.fx=new SFX(); this.sky=new Sky();
     this.parts=[];this.shockwaves=[];this.bullets=[];this.enemies=[];this.obs=[];this.floats=[];this.bolts=[];this.pickups=[];this.wells=[];this.endless=false;
     this.score=0;this.coins=0;this.wave=0;this.totalKills=0;this.bossKills=0;
@@ -938,8 +938,6 @@ class Game{
     this.MUTE_BTN= IS_TOUCH?{x:W-122,y:52,w:110,h:34}:{x:W-104,y:50,w:92,h:26};
     // Studio splash screen state
     this.splashT=0;this.fireParts=[];this._splashLogoSound=false;this._splashTextSound=false;
-    GAME_HOOKS.loadingStart();
-    {const done=()=>GAME_HOOKS.loadingStop();if(hrrLogo.complete)setTimeout(done,0);else{hrrLogo.addEventListener('load',done);hrrLogo.addEventListener('error',done);}setTimeout(done,5000);}   // assets loaded = loading finished (splash intro is gameplay-side)
     this._bind();
   }
 
@@ -1823,8 +1821,8 @@ class Game{
     const ax=a.getContext('2d'),bx=b.getContext('2d');ax.imageSmoothingQuality='high';bx.imageSmoothingQuality='high';
     ax.globalCompositeOperation='copy';ax.filter=FILT?'brightness(.9) contrast(1.35)':'none';ax.drawImage(canvas,0,0,aw,ah);ax.filter='none';
     bx.globalCompositeOperation='copy';bx.drawImage(a,0,0,b.width,b.height);
-    c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';
-    c.globalAlpha=FILT?.28:.14;c.drawImage(a,0,0,cw,ch);c.globalAlpha=FILT?.12:.06;c.drawImage(b,0,0,cw,ch);c.restore();
+    if(!IS_TOUCH){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';
+    c.globalAlpha=FILT?.28:.14;c.drawImage(a,0,0,cw,ch);c.globalAlpha=FILT?.12:.06;c.drawImage(b,0,0,cw,ch);c.restore();}
     c.save();c.setTransform(RSX,0,0,RSY,0,0);
     if(!this._np){this._np=c.createPattern(this._noise,'repeat');this._sp=c.createPattern(this._scan,'repeat');}
     c.globalAlpha=.07;c.save();c.translate(rInt(0,127),rInt(0,127));c.fillStyle=this._np;c.fillRect(-128,-128,W+128,H+128);c.restore();
