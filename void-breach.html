@@ -72,7 +72,7 @@ header{background:rgba(12,11,11,.96);backdrop-filter:none;border-color:#383030}
 <main>
 <section class="wrap hero"><div><div class="eyebrow">HRR STUDIOS / FULL GAME</div><h1>VOID<br><em>BREACH.</em></h1><p>Outnumbered. Outgunned. Still in the fight. Survive the waves, build your ship, and find out how long you can last.</p><div class="actions"><a class="btn primary" href="#play">PLAY THE GAME ↓</a><a class="btn" href="games.html">ALL GAMES ↗</a></div></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="core">VB</div><span class="art-note">SIGNAL / 001</span></div></section>
 <section class="wrap play" id="play"><div class="section-top"><div><div class="eyebrow">THE FULL BUILD</div><h2>Enter the breach.</h2></div><div class="meta">CAMPAIGN · SHIP SKINS · UPGRADES · ENDLESS</div></div>
-<div class="shell"><div class="bar"><span class="live"><i class="dot"></i> VOID BREACH / FULL BUILD</span><span>HRR STUDIOS</span></div><div class="stage" id="stage"><button id="mobile-fullscreen" type="button" aria-label="Expand game" title="Expand game">⛶</button><iframe id="game-frame" title="VOID BREACH full game" allow="fullscreen" allowfullscreen></iframe><div class="cover" id="cover">
+<div class="shell"><div class="bar"><span class="live"><i class="dot"></i> VOID BREACH / FULL BUILD</span><span>HRR STUDIOS</span></div><div class="stage started" id="stage"><button id="mobile-fullscreen" type="button" aria-label="Expand game" title="Expand game">⛶</button><iframe id="game-frame" src="void-breach/index.html" title="VOID BREACH full game" allow="fullscreen" allowfullscreen></iframe><div class="cover hidden" id="cover" aria-hidden="true">
 <div class="launch">
 <div class="signal" id="signal-label">HRR STUDIOS  /  FIELD TERMINAL 01</div>
 <div class="boot-visual" aria-hidden="true">
@@ -88,7 +88,7 @@ header{background:rgba(12,11,11,.96);backdrop-filter:none;border-color:#383030}
 <div id="first-step"><button class="launch-btn" id="play-button">OPEN CHANNEL</button></div>
 <div id="second-step" hidden><button class="launch-btn" id="enter-button">START MISSION</button></div>
 <button class="skip" id="skip-button" hidden>Skip sequence</button>
-</div></div></div><div class="underbar"><span>WASD / ARROWS MOVE · MOUSE AIM + FIRE · P PAUSE · M SOUND</span><button id="fullscreen" disabled>FULLSCREEN ↗</button></div></div>
+</div></div></div><div class="underbar"><span>WASD / ARROWS MOVE · MOUSE AIM + FIRE · P PAUSE · M SOUND</span><button id="fullscreen">FULLSCREEN ↗</button></div></div>
 <div class="hint"><span>Progress is saved in this browser.</span><span>Mobile: rotate to landscape for the best view.</span></div>
 <div class="rate-row" id="rate"><div><div class="eyebrow">AFTER YOUR RUN</div><h2>How did it play?</h2><p>Tell us what worked and what could be better. No comments or public profiles.</p></div><button class="rate-btn" id="rate-button">RATE GAME! ↗</button></div>
 <section class="rating" id="rating-panel" hidden><div class="eyebrow">PLAYER FEEDBACK</div><h2>Rate VOID BREACH</h2><p class="sub">Choose like or dislike, then select up to three reasons. You can change your rating later.</p><div class="votes"><button class="vote" id="like">＋ LIKE</button><button class="vote" id="dislike">− DISLIKE</button></div><p class="question" id="question">Choose a rating to see the feedback options.</p><div class="chips" id="chips"></div><p class="hint-small">Selecting reasons is optional. Maximum three.</p><button class="submit" id="submit" disabled>SUBMIT RATING</button><span class="feedback-status" id="feedback-status" role="status">Connecting to ratings…</span>
@@ -96,23 +96,7 @@ header{background:rgba(12,11,11,.96);backdrop-filter:none;border-color:#383030}
 <footer><div class="wrap"><div class="foot"><span>HRR STUDIOS</span><span><a href="games.html">Games</a><a href="https://www.youtube.com/channel/UCC9YsbvIczQLatE1KFsD7YA" target="_blank" rel="noopener">YouTube</a><a href="mailto:hrrstudiosofficial@gmail.com">Contact</a><a href="#top">Back to top ↑</a></span></div><div class="copyright">© 2026 HRR Studios. All rights reserved.</div></div></footer>
 <script>
 (function(){
-var cover=document.getElementById('cover'),stage=document.getElementById('stage'),frame=document.getElementById('game-frame'),status=document.getElementById('launch-status'),first=document.getElementById('first-step'),second=document.getElementById('second-step'),skip=document.getElementById('skip-button'),log=document.getElementById('boot-log'),fill=document.getElementById('boot-progress-fill'),visual=document.getElementById('visual-state'),label=document.getElementById('signal-label'),timers=[],started=false,gameLoaded=false;
-var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-function later(ms,fn){timers.push(setTimeout(fn,ms));}
-function clear(){timers.forEach(clearTimeout);timers=[];}
-function line(n,t){log.innerHTML='<span>'+n+'</span> '+t;}
-function ready(skipped){clear();fill.style.width='100%';first.hidden=true;second.hidden=false;skip.hidden=true;cover.classList.add('running');visual.textContent='CHANNEL STABLE';label.textContent='LINK ESTABLISHED  /  READY';line('05',skipped?'Manual sequence bypassed':'All systems standing by');status.textContent=skipped?'Terminal ready.':'Signal locked. Your move.';}
-function begin(){if(started)return;started=true;cover.classList.add('running');skip.hidden=false;status.textContent='Listening for a signal…';visual.textContent='SCANNING';line('01','Power routed to receiver');fill.style.width='12%';
-if(reduced){ready(true);return;}
-later(850,function(){line('02','Carrier detected — weak signal');status.textContent='Something answered.';visual.textContent='CARRIER FOUND';fill.style.width='34%';});
-later(1850,function(){line('03','Mapping the breach perimeter');status.textContent='Reading the edge of the signal…';visual.textContent='TRACKING';fill.style.width='57%';});
-later(3050,function(){line('04','Stabilising the channel');status.textContent='The connection is holding.';visual.textContent='LOCK ACQUIRED';fill.style.width='82%';});
-later(4300,function(){ready(false);});
-}
-document.getElementById('play-button').addEventListener('click',begin);
-skip.addEventListener('click',function(){ready(true);});
-document.getElementById('enter-button').addEventListener('click',function(){if(gameLoaded)return;gameLoaded=true;clear();status.textContent='Launching…';frame.src='void-breach/index.html';cover.classList.add('hidden');stage.classList.add('started');document.getElementById('fullscreen').disabled=false;});
-var mobileFullscreen=document.getElementById('mobile-fullscreen');
+var stage=document.getElementById('stage'),mobileFullscreen=document.getElementById('mobile-fullscreen');
 function setExpanded(expanded){stage.classList.toggle('app-fullscreen',expanded);document.body.classList.toggle('game-fullscreen-open',expanded);mobileFullscreen.textContent=expanded?'×':'⛶';mobileFullscreen.setAttribute('aria-label',expanded?'Restore game view':'Expand game');mobileFullscreen.title=expanded?'Restore game view':'Expand game';}
 function nativeFullscreenActive(){return document.fullscreenElement===stage||document.webkitFullscreenElement===stage;}
 async function toggleGameFullscreen(){if(nativeFullscreenActive()){try{if(document.exitFullscreen)await document.exitFullscreen();else if(document.webkitExitFullscreen)document.webkitExitFullscreen();}catch(_){setExpanded(true);}return;}
