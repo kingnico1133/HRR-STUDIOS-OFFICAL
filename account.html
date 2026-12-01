@@ -133,10 +133,10 @@ function showClaim(){
   $("signedInPanel").classList.add("hidden");
   $("loginForm").classList.add("hidden");
   $("registerForm").classList.add("hidden");
-  $("claimForm").classList.remove("hidden");
+  $("claimForm").classList.toggle("hidden",!!currentUser.isAnonymous);
   $("signedInPanel").classList.remove("hidden");
-  $("accountUsername").textContent="Finish your profile";
-  $("accountEmail").textContent=currentUser.email || (currentUser.isAnonymous ? "Anonymous rating account" : "Signed in");
+  $("accountUsername").textContent=currentUser.isAnonymous ? "Legacy anonymous session" : "Finish your profile";
+  $("accountEmail").textContent=currentUser.email || (currentUser.isAnonymous ? "This session has no email address." : "Signed in");
   const hasPassword=(currentUser.providerData||[]).some(item=>item.providerId==="password");
   $("deletePassword").parentElement.querySelector("label").classList.toggle("hidden",!hasPassword);
   $("deletePassword").classList.toggle("hidden",!hasPassword);
