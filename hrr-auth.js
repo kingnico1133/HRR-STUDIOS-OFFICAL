@@ -110,12 +110,13 @@ export async function deleteCurrentAccount(password = "") {
   const voteRef = doc(db, "votes", uid);
   const saveRef = doc(db, "users", uid, "gameData", "voidBreach");
   const profileSnap = await getDoc(profileRef);
+  const voteSnap = await getDoc(voteRef);
+  const saveSnap = await getDoc(saveRef);
 
-  await deleteDoc(voteRef);
-  await deleteDoc(saveRef);
+  if (voteSnap.exists()) await deleteDoc(voteRef);
+  if (saveSnap.exists()) await deleteDoc(saveRef);
 
   if (profileSnap.exists()) {
-    const usernameKey = profileSnap.data().usernameKey;
     await runTransaction(db, async transaction => {
       const freshProfile = await transaction.get(profileRef);
       if (!freshProfile.exists()) return;
