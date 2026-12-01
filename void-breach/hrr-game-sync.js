@@ -70,7 +70,8 @@ function applyCloud(data, uid) {
   localSet("vb_save", JSON.stringify(save));
   localSet("vb_ach", JSON.stringify(Array.isArray(data.achievements) ? data.achievements : []));
   localSet("vb_hs", String(Math.max(0, Number(data.highScore) || 0)));
-  localSet("vb_save_updated_at", String(Date.now()));
+  const cloudClientTime = Number(data.clientUpdatedAt);
+  localSet("vb_save_updated_at", String(Number.isFinite(cloudClientTime) && cloudClientTime > 0 ? cloudClientTime : Date.now()));
   localSet("vb_account_uid", uid);
   localRemove("vb_reset_pending");
 }
