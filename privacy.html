@@ -37,7 +37,7 @@ section{padding:22px 0;border-top:1px solid var(--line)}h2{font-size:21px;letter
 <li><strong>Account information:</strong> email address, authentication provider identifiers, and account status when an HRR account is used. Password authentication is handled by Firebase Authentication; HRR does not receive or store a readable password.</li>
 <li><strong>Player profile:</strong> the unique HRR username and its normalized lookup key.</li>
 <li><strong>VOID BREACH cloud save:</strong> game progress and settings such as records, unlocks, upgrades, selected items, and achievements when cloud sync is used.</li>
-<li><strong>Ratings:</strong> a like/dislike choice and up to three selected feedback reasons. Rating records are stored in Firestore and currently include an authentication user ID as the document identifier. The ratings collection is publicly readable under the current rules, so this identifier and rating contents may be visible to visitors who inspect the service's data access. This must be reviewed before launch.</li>
+<li><strong>Ratings:</strong> a like/dislike choice and up to three selected feedback reasons. Rating records are stored in Firestore and include an authentication user ID as the document identifier. The proposed rules restrict rating reads to signed-in, non-anonymous HRR accounts; this access restriction must be tested before launch.</li>
 <li><strong>Local game data:</strong> the browser may store game progress locally using local storage, independently of an HRR account.</li>
 <li><strong>Technical information:</strong> Google, Firebase, GitHub Pages, and their infrastructure may process technical information such as IP address, browser/device details, security events, and service logs under their own terms.</li>
 </ul>
