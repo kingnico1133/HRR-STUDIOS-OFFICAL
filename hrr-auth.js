@@ -76,7 +76,6 @@ export async function claimUsername(uid, rawUsername) {
     }
     if (usernameSnap.exists()) throw new Error("username-taken");
     transaction.set(usernameRef, {
-      uid,
       createdAt: serverTimestamp()
     });
     transaction.set(profileRef, {
