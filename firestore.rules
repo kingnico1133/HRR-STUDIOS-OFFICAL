@@ -67,7 +67,7 @@ service cloud.firestore {
           && request.auth.uid == uid
           && gameId == 'voidBreach'
           && request.resource.data.keys().hasAll([
-            'highScore', 'kills', 'bosses', 'wins', 'deathless',
+            'highScore', 'clientUpdatedAt', 'kills', 'bosses', 'wins', 'deathless',
             'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
             'forge', 'guns', 'gun', 'achievements', 'updatedAt'
           ])
@@ -77,6 +77,7 @@ service cloud.firestore {
             'forge', 'guns', 'gun', 'achievements', 'updatedAt'
           ])
           && request.resource.data.highScore is int
+          && request.resource.data.clientUpdatedAt is int
           && request.resource.data.kills is int
           && request.resource.data.bosses is int
           && request.resource.data.wins is int
