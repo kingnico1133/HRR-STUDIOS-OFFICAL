@@ -34,6 +34,7 @@ function cloudPayload() {
   } catch (_) {}
   return {
     highScore: Math.max(0, Number.parseInt(localGet("vb_hs") || "0", 10) || 0),
+    clientUpdatedAt: Number(localGet("vb_save_updated_at") || Date.now()),
     kills: Math.max(0, Number(raw.kills) || 0),
     bosses: Math.max(0, Number(raw.bosses) || 0),
     wins: Math.max(0, Number(raw.wins) || 0),
@@ -71,6 +72,7 @@ function applyCloud(data, uid) {
   localSet("vb_hs", String(Math.max(0, Number(data.highScore) || 0)));
   localSet("vb_save_updated_at", String(Date.now()));
   localSet("vb_account_uid", uid);
+  localRemove("vb_reset_pending");
 }
 function announce(status) {
   try { window.dispatchEvent(new CustomEvent("hrr-cloud-sync-status", { detail: status })); } catch (_) {}
@@ -104,6 +106,7 @@ export async function prepareGameSync() {
       syncing = true;
       try {
         await setDoc(saveRef, cloudPayload());
+        localRemove("vb_reset_pending");
         announce("synced");
       } catch (error) {
         console.warn("[HRR cloud save] Sync failed; the browser save remains available locally.", error);
@@ -136,14 +139,18 @@ export async function prepareGameSync() {
         if (localUid && localUid !== uid) {
           if (snapshot.exists()) applyCloud(snapshot.data(), uid);
           else {
-            ["vb_save","vb_hs","vb_ach","vb_lb","vb_save_updated_at"].forEach(localRemove);
+            ["vb_save","vb_hs","vb_ach","vb_lb","vb_save_updated_at","vb_reset_pending"].forEach(localRemove);
             localSet("vb_account_uid", uid);
           }
         } else if (snapshot.exists()) {
           const cloud = snapshot.data();
           const cloudTime = cloud.updatedAt && typeof cloud.updatedAt.toMillis === "function" ? cloud.updatedAt.toMillis() : 0;
           const localTime = Number(localGet("vb_save_updated_at") || "0");
-          if (localHasProgress && localTime > cloudTime) {
+          if (localUid === uid && localGet("vb_reset_pending") === "1") {
+            await setDoc(saveRef, cloudPayload());
+            localRemove("vb_reset_pending");
+            localSet("vb_account_uid", uid);
+          } else if (localUid === uid && localHasProgress && localTime > (Number(cloud.clientUpdatedAt) || cloudTime)) {
             await setDoc(saveRef, cloudPayload());
             localSet("vb_account_uid", uid);
           } else {
@@ -152,6 +159,7 @@ export async function prepareGameSync() {
         } else {
           localSet("vb_account_uid", uid);
           if (localHasProgress) await setDoc(saveRef, cloudPayload());
+          localRemove("vb_reset_pending");
         }
         ready = true;
         announce("synced");
