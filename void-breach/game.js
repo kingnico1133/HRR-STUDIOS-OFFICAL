@@ -1602,6 +1602,7 @@ class Game{
   _resetRect(){return IS_TOUCH?{x:W-204,y:H-54,w:192,h:40}:{x:W-190,y:H-42,w:176,h:28};}
   _resetAll(){
     ['vb_save','vb_hs','vb_lb','vb_ach','vb_save_updated_at'].forEach(k=>STORE.removeItem(k));
+    STORE.setItem('vb_reset_pending','1');
     Object.assign(SAVE,{kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0});
     HS=0;leaderboard=[];unlockedAch=new Set();Object.assign(OPT,{shake:true,nums:true,fps:false});
     acceptPrivacy();persist();STORE.setItem('vb_ver','10.7');GAME_HOOKS._pct=-1;
