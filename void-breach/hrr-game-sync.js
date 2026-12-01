@@ -1,0 +1,141 @@
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {
+  getFirestore, doc, getDoc, setDoc, serverTimestamp
+} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+const config = {
+  apiKey: "AIzaSyC4pdxzDUOYG72PHaXSED4oB4TsH6L4LuU",
+  authDomain: "hrr-studios---void-breach.firebaseapp.com",
+  projectId: "hrr-studios---void-breach",
+  storageBucket: "hrr-studios---void-breach.firebasestorage.app",
+  messagingSenderId: "75750427871",
+  appId: "1:75750427871:web:8a99db3013f4fda5836d6a"
+};
+
+const localGet = key => { try { return localStorage.getItem(key); } catch (_) { return null; } };
+const localSet = (key, value) => { try { localStorage.setItem(key, value); } catch (_) {} };
+const localRemove = key => { try { localStorage.removeItem(key); } catch (_) {} };
+const parseSave = () => {
+  try { return JSON.parse(localGet("vb_save") || "null"); }
+  catch (_) { return null; }
+};
+const defaults = () => ({
+  kills: 0, bosses: 0, wins: 0, deathless: 0, bestWave: 0,
+  bank: 0, owned: [], sel: "vanguard", forge: {},
+  guns: ["pistol"], gun: "pistol", endlessBest: 0
+});
+function cloudPayload() {
+  const raw = parseSave() || defaults();
+  return {
+    highScore: Math.max(0, Number.parseInt(localGet("vb_hs") || "0", 10) || 0),
+    kills: Math.max(0, Number(raw.kills) || 0),
+    bosses: Math.max(0, Number(raw.bosses) || 0),
+    wins: Math.max(0, Number(raw.wins) || 0),
+    deathless: Math.max(0, Number(raw.deathless) || 0),
+    bestWave: Math.max(0, Number(raw.bestWave) || 0),
+    endlessBest: Math.max(0, Number(raw.endlessBest) || 0),
+    bank: Math.max(0, Number(raw.bank) || 0),
+    owned: Array.isArray(raw.owned) ? raw.owned.filter(x => typeof x === "string").slice(0,64) : [],
+    sel: typeof raw.sel === "string" ? raw.sel : "vanguard",
+    forge: raw.forge && typeof raw.forge === "object" && !Array.isArray(raw.forge) ? raw.forge : {},
+    guns: Array.isArray(raw.guns) ? raw.guns.filter(x => typeof x === "string").slice(0,32) : ["pistol"],
+    gun: typeof raw.gun === "string" ? raw.gun : "pistol",
+    updatedAt: serverTimestamp()
+  };
+}
+function applyCloud(data, uid) {
+  const save = {
+    kills: Number(data.kills) || 0,
+    bosses: Number(data.bosses) || 0,
+    wins: Number(data.wins) || 0,
+    deathless: Number(data.deathless) || 0,
+    bestWave: Number(data.bestWave) || 0,
+    bank: Number(data.bank) || 0,
+    owned: Array.isArray(data.owned) ? data.owned : [],
+    sel: typeof data.sel === "string" ? data.sel : "vanguard",
+    forge: data.forge && typeof data.forge === "object" ? data.forge : {},
+    guns: Array.isArray(data.guns) && data.guns.length ? data.guns : ["pistol"],
+    gun: typeof data.gun === "string" ? data.gun : "pistol",
+    endlessBest: Number(data.endlessBest) || 0
+  };
+  localSet("vb_save", JSON.stringify(save));
+  localSet("vb_hs", String(Math.max(0, Number(data.highScore) || 0)));
+  localSet("vb_save_updated_at", String(Date.now()));
+  localSet("vb_account_uid", uid);
+}
+function announce(status) {
+  try { window.dispatchEvent(new CustomEvent("hrr-cloud-sync-status", { detail: status })); } catch (_) {}
+}
+export async function prepareGameSync() {
+  try {
+    const app = getApps().length ? getApp() : initializeApp(config);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const user = await new Promise(resolve => {
+      let stop = () => {};
+      stop = onAuthStateChanged(auth, value => { stop(); resolve(value); });
+    });
+
+    // Anonymous sign-in is only for feedback voting. It is not an HRR player account.
+    if (!user || user.isAnonymous) return;
+
+    const uid = user.uid;
+    const localUid = localGet("vb_account_uid");
+    const saveRef = doc(db, "users", uid, "gameData", "voidBreach");
+    const snapshot = await getDoc(saveRef);
+    const localSave = parseSave();
+    const localHasProgress = !!localSave || Number(localGet("vb_hs") || "0") > 0;
+
+    if (localUid && localUid !== uid) {
+      if (snapshot.exists()) applyCloud(snapshot.data(), uid);
+      else {
+        localRemove("vb_save");
+        localRemove("vb_hs");
+        localRemove("vb_save_updated_at");
+        localSet("vb_account_uid", uid);
+      }
+    } else if (snapshot.exists()) {
+      const cloud = snapshot.data();
+      const cloudTime = cloud.updatedAt && typeof cloud.updatedAt.toMillis === "function" ? cloud.updatedAt.toMillis() : 0;
+      const localTime = Number(localGet("vb_save_updated_at") || "0");
+      if (localHasProgress && localTime > cloudTime) {
+        await setDoc(saveRef, cloudPayload());
+        localSet("vb_account_uid", uid);
+      } else {
+        applyCloud(cloud, uid);
+      }
+    } else {
+      localSet("vb_account_uid", uid);
+      if (localHasProgress) await setDoc(saveRef, cloudPayload());
+    }
+
+    let pending = null;
+    let syncing = false;
+    let queued = false;
+    async function flush() {
+      if (syncing) { queued = true; return; }
+      syncing = true;
+      try {
+        await setDoc(saveRef, cloudPayload());
+        localSet("vb_account_uid", uid);
+        announce("synced");
+      } catch (error) {
+        console.warn("[HRR cloud save] Sync failed; the browser save is still safe locally.", error);
+        announce("offline");
+      } finally {
+        syncing = false;
+        if (queued) { queued = false; flush(); }
+      }
+    }
+    window.addEventListener("hrr-save-updated", () => {
+      if (localGet("vb_account_uid") !== uid) return;
+      if (pending) clearTimeout(pending);
+      pending = setTimeout(flush, 650);
+    });
+    announce("synced");
+  } catch (error) {
+    console.warn("[HRR cloud save] Cloud sync is unavailable; VOID BREACH will use its local browser save.", error);
+    announce("offline");
+  }
+}
