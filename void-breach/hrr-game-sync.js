@@ -41,6 +41,7 @@ function cloudPayload() {
     forge: raw.forge && typeof raw.forge === "object" && !Array.isArray(raw.forge) ? raw.forge : {},
     guns: Array.isArray(raw.guns) ? raw.guns.filter(x => typeof x === "string").slice(0,32) : ["pistol"],
     gun: typeof raw.gun === "string" ? raw.gun : "pistol",
+    achievements: (() => { try { const a = JSON.parse(localGet("vb_ach") || "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string").slice(0,128) : []; } catch (_) { return []; } })(),
     updatedAt: serverTimestamp()
   };
 }
@@ -60,6 +61,7 @@ function applyCloud(data, uid) {
     endlessBest: Number(data.endlessBest) || 0
   };
   localSet("vb_save", JSON.stringify(save));
+  localSet("vb_ach", JSON.stringify(Array.isArray(data.achievements) ? data.achievements : []));
   localSet("vb_hs", String(Math.max(0, Number(data.highScore) || 0)));
   localSet("vb_save_updated_at", String(Date.now()));
   localSet("vb_account_uid", uid);
