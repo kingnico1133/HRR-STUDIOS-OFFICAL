@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090b">
+<meta name="description" content="Privacy information for HRR Studios and VOID BREACH.">
+<title>Privacy — HRR Studios</title>
+<style>
+:root{color-scheme:dark;--bg:#09090b;--panel:#111114;--line:#30282b;--ink:#f1eded;--muted:#b0a7a9;--red:#d47781}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,rgba(135,25,43,.18),transparent 38rem),var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;line-height:1.75}
+header{height:68px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 900px)/2))}
+a{color:var(--red)}header a{color:#f1eded;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.15em}
+main{width:min(820px,calc(100% - 36px));margin:58px auto 90px}
+.eyebrow{font-size:10px;letter-spacing:.2em;font-weight:800;color:var(--red);text-transform:uppercase}
+h1{font-size:clamp(40px,7vw,64px);line-height:1;letter-spacing:-.06em;margin:14px 0}
+.lead{color:var(--muted);font-size:16px;line-height:1.8}
+.notice{margin:25px 0;padding:17px 19px;border:1px solid #79515a;background:rgba(165,44,59,.1);color:#f0dfe1;font-size:13px}
+section{padding:22px 0;border-top:1px solid var(--line)}h2{font-size:21px;letter-spacing:-.03em;margin:0 0 9px}p,li{color:var(--muted);font-size:14px}ul{padding-left:22px}footer{border-top:1px solid var(--line);padding:25px max(22px,calc((100% - 820px)/2));color:#887f82;font-size:11px}
+</style>
+</head>
+<body>
+<header><a href="index.html">HRR STUDIOS</a><a href="account.html" style="letter-spacing:0;font-weight:500">Account</a></header>
+<main>
+<div class="eyebrow">HRR STUDIOS / PRIVACY</div>
+<h1>Privacy matters.</h1>
+<p class="lead">This page explains the information HRR Studios currently plans to process through its website, HRR accounts, and VOID BREACH.</p>
+<div class="notice"><strong>DRAFT — NOT APPROVED FOR PUBLICATION.</strong> This draft must be reviewed by the adult responsible for HRR Studios and checked against the actual live Firebase configuration, applicable laws, and service-provider terms before it is published as the official policy. New account registrations are currently paused while age-appropriate safeguards are reviewed.</div>
+
+<section>
+<h2>1. Who operates this service</h2>
+<p>HRR Studios operates the HRR Studios website and the VOID BREACH browser game. Privacy questions can be sent to <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a>. The responsible adult operating HRR Studios should add any legally required business or mailing address before this policy is approved.</p>
+</section>
+<section>
+<h2>2. Information that may be processed</h2>
+<ul>
+<li><strong>Account information:</strong> email address, authentication provider identifiers, and account status when an HRR account is used. Password authentication is handled by Firebase Authentication; HRR does not receive or store a readable password.</li>
+<li><strong>Player profile:</strong> the unique HRR username and its normalized lookup key.</li>
+<li><strong>VOID BREACH cloud save:</strong> game progress and settings such as records, unlocks, upgrades, selected items, and achievements when cloud sync is used.</li>
+<li><strong>Ratings:</strong> a like/dislike choice and up to three selected feedback reasons. Rating records are stored in Firestore and currently include an authentication user ID as the document identifier. The ratings collection is publicly readable under the current rules, so this identifier and rating contents may be visible to visitors who inspect the service's data access. This must be reviewed before launch.</li>
+<li><strong>Local game data:</strong> the browser may store game progress locally using local storage, independently of an HRR account.</li>
+<li><strong>Technical information:</strong> Google, Firebase, GitHub Pages, and their infrastructure may process technical information such as IP address, browser/device details, security events, and service logs under their own terms.</li>
+</ul>
+</section>
+<section>
+<h2>3. Why information is used</h2>
+<p>Information is used to provide sign-in and account recovery, reserve usernames, synchronize a player's game progress, save requested ratings, protect the service, troubleshoot errors, and operate and improve HRR Studios. HRR does not intend to use account email addresses as public profile information or display them to other players.</p>
+</section>
+<section>
+<h2>4. Service providers and sharing</h2>
+<p>HRR uses Google Firebase Authentication and Cloud Firestore for account authentication and cloud data. Google sign-in, when available to an existing account, is provided through Google. The website is hosted through GitHub Pages. These providers process information to provide their services, secure their systems, and meet their legal obligations. Their own privacy notices and terms also apply. HRR does not sell account email addresses.</p>
+</section>
+<section>
+<h2>5. Children and family privacy</h2>
+<p>VOID BREACH is intended for a broad audience, including children. However, HRR's current account system does not yet include a complete parental-notice and verifiable-parental-consent process. New account registration is therefore temporarily paused while those safeguards are reviewed. The game being suitable for all ages does not remove privacy obligations that may apply when personal information from children under 13 is collected.</p>
+<p>A parent or guardian may contact HRR at <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a> to ask about information associated with a child, request access, or request deletion. The responsible adult operating HRR must establish a reliable process for verifying parental authority before responding to requests involving a child's information.</p>
+</section>
+<section>
+<h2>6. Retention and deletion</h2>
+<p>Account information and cloud data are intended to remain while an account is active. When an account holder uses the account deletion feature, HRR requests deletion of the Firebase Authentication account, username reservation, player profile, saved VOID BREACH cloud data, and associated rating. Some technical records held by service providers may remain for a limited period under their retention, security, and backup practices. Local game saves stored in a browser are separate and may remain on that device after an HRR account is deleted; they can be cleared from that browser separately.</p>
+<p>Before publication, HRR must confirm the retention periods for service logs, backups, support requests, and any records that must be retained by law.</p>
+</section>
+<section>
+<h2>7. Your privacy choices</h2>
+<p>Existing signed-in users can request deletion from the HRR account page. Users and parents or guardians may also contact <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a> for access, correction, or deletion requests. HRR may need to verify the identity or authority of the requester before acting. Applicable laws may provide additional rights.</p>
+</section>
+<section>
+<h2>8. Security</h2>
+<p>HRR uses Firebase security rules to limit access to account profiles and cloud saves. No internet service can promise perfect security. Rules and account-deletion behavior must be tested before account features are made public. Users should protect their sign-in credentials and use a unique password.</p>
+</section>
+<section>
+<h2>9. Changes and contact</h2>
+<p>This policy may be updated as HRR features and legal requirements change. The approved version should show its effective date and the date of its latest update. Questions or privacy requests: <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a>.</p>
+</section>
+</main>
+<footer>HRR STUDIOS · Privacy draft for review · Not yet an approved public policy</footer>
+</body>
+</html>
