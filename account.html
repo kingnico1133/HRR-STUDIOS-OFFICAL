@@ -15,7 +15,7 @@ main{width:min(480px,calc(100% - 32px));margin:65px auto 80px}.eyebrow{color:#d4
 h1{font-size:clamp(36px,8vw,48px);letter-spacing:-.06em;margin:13px 0 10px}.intro{color:var(--muted);font-size:14px;line-height:1.7;margin:0 0 26px}
 .panel{border:1px solid #3a3034;background:rgba(17,17,20,.92);padding:25px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
 .tabs{display:flex;gap:8px;margin-bottom:22px}.tab{flex:1;border:1px solid var(--line);background:transparent;color:#aaa1a3;padding:11px;cursor:pointer}.tab.active{border-color:#a94351;background:rgba(165,44,59,.14);color:#fff}
-label{display:block;font-size:11px;font-weight:700;color:#d9d1d2;margin:15px 0 7px}input{width:100%;height:44px;border:1px solid #40383b;background:#09090b;color:#fff;padding:0 12px;font:14px inherit;outline:none}input:focus{border-color:#c34b5a;box-shadow:0 0 0 3px rgba(195,75,90,.12)}
+label{display:block;font-size:11px;font-weight:700;color:#d9d1d2;margin:15px 0 7px}input{width:100%;height:44px;border:1px solid #40383b;background:#09090b;color:#fff;padding:0 12px;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;outline:none}input:focus{border-color:#c34b5a;box-shadow:0 0 0 3px rgba(195,75,90,.12)}
 button{font:inherit}.primary,.google,.secondary{width:100%;min-height:44px;margin-top:17px;cursor:pointer;font-size:12px;font-weight:750}.primary{border:1px solid #b63747;background:linear-gradient(135deg,#9e2938,#bd3949);color:#fff}.google,.secondary{border:1px solid #4a4144;background:#171619;color:#f0e9e9}.google{margin-top:10px}.google span{font-weight:900;margin-right:8px}
 .switch{border:0;background:none;color:#d98a93;cursor:pointer;font-size:12px;padding:14px 0 0}.hint{color:#8f8588;font-size:11px;line-height:1.65;margin:13px 0 0}.privacy{margin-top:17px;padding:15px;border:1px solid #2d292c;background:rgba(255,255,255,.025);color:#aaa1a3;font-size:11px;line-height:1.7}.privacy strong{color:#e8e0e1}
 .status{display:none;padding:12px 13px;margin:0 0 16px;border:1px solid #574149;background:rgba(165,44,59,.1);color:#f0dfe1;font-size:12px;line-height:1.55}.status.show{display:block}.hidden{display:none!important}
@@ -148,6 +148,7 @@ $("registerForm").addEventListener("submit",async event=>{
     const credential=await createEmailAccount($("newEmail").value,$("newPassword").value);
     currentUser=credential.user;
     await sendVerification(currentUser);
+    showClaim();
     await finishUsername($("newUsername").value);
     if(currentProfile)say("Account created! Check your email and click the verification link.");
   }catch(error){say(explainError(error));}
