@@ -101,7 +101,9 @@ export async function deleteCurrentAccount(password = "") {
   const user = auth.currentUser;
   if (!user) throw new Error("not-signed-in");
   const providers = (user.providerData || []).map(item => item.providerId);
-  if (providers.includes("google.com")) {
+  if (user.isAnonymous) {
+    // The current anonymous session is the available proof of control.
+  } else if (providers.includes("google.com")) {
     await reauthenticateWithPopup(user, googleProvider);
   } else if (user.email && providers.includes("password")) {
     if (!password) throw new Error("reauth-password-required");
