@@ -40,7 +40,10 @@ service cloud.firestore {
         && request.resource.data.createdAt is timestamp
         && usernameKey.matches('^[a-z0-9_]{3,16}$')
         && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameKey == usernameKey;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if signedIn()
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameKey == usernameKey
+        && !existsAfter(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
     // A player can read their own profile. Email addresses are not copied here.
@@ -58,7 +61,11 @@ service cloud.firestore {
         && request.resource.data.usernameKey.matches('^[a-z0-9_]{3,16}$')
         && request.resource.data.createdAt is timestamp
         && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameKey)).data.createdAt is timestamp;
-      allow update, delete: if false;
+      allow update: if false;
+      allow delete: if signedIn()
+        && request.auth.uid == uid
+        && (!('usernameKey' in resource.data)
+          || !existsAfter(/databases/$(database)/documents/usernames/$(resource.data.usernameKey)));
 
       match /gameData/{gameId} {
         allow get: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
