@@ -140,7 +140,10 @@ function renderAccount(){
   $("signedInPanel").classList.toggle("hidden",!currentUser || !hasProfile);
   if(currentUser && !hasProfile){showClaim();return;}
   if(!currentUser)return;
-  $("accountUsername").textContent=currentProfile.username;
+  const hasPassword=(currentUser.providerData||[]).some(item=>item.providerId==="password");
+  $("deletePassword").parentElement.querySelector("label").classList.toggle("hidden",!hasPassword);
+  $("deletePassword").classList.toggle("hidden",!hasPassword);
+    $("accountUsername").textContent=currentProfile.username;
   $("accountEmail").textContent=currentUser.email || "Google account";
   const verified=currentUser.emailVerified;
   $("verificationStatus").textContent=verified?"EMAIL VERIFIED":"EMAIL NOT VERIFIED";
