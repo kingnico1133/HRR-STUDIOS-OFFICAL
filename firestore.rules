@@ -72,7 +72,7 @@ service cloud.firestore {
             'forge', 'guns', 'gun', 'achievements', 'updatedAt'
           ])
           && request.resource.data.keys().hasOnly([
-            'highScore', 'kills', 'bosses', 'wins', 'deathless',
+            'highScore', 'clientUpdatedAt', 'kills', 'bosses', 'wins', 'deathless',
             'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
             'forge', 'guns', 'gun', 'achievements', 'updatedAt'
           ])
