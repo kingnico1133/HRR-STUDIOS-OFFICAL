@@ -61,6 +61,16 @@ button{font:inherit}.primary,.google,.secondary{width:100%;min-height:44px;margi
     <p class="muted" id="verificationHelp"></p>
     <button class="secondary hidden" id="resendButton" type="button">RESEND VERIFICATION EMAIL</button>
     <button class="secondary" id="signOutButton" type="button">SIGN OUT</button>
+    <div style="margin-top:26px;padding-top:20px;border-top:1px solid #493d41">
+      <div class="eyebrow">ACCOUNT CONTROL</div>
+      <h2 style="font-size:20px;margin:10px 0">Delete your HRR account</h2>
+      <p class="muted">This permanently deletes your HRR sign-in, username reservation, player profile, VOID BREACH cloud save, and rating. It cannot be undone. Your local game save on this browser may remain, and copies outside HRR's systems cannot be deleted from here.</p>
+      <label for="deletePassword">Confirm your password (email accounts only)</label>
+      <input id="deletePassword" type="password" autocomplete="current-password" placeholder="Password">
+      <label for="deleteConfirm">Type DELETE to confirm</label>
+      <input id="deleteConfirm" type="text" autocomplete="off" spellcheck="false">
+      <button class="secondary" id="deleteAccountButton" type="button" style="border-color:#9b3946;color:#f0b9bf">PERMANENTLY DELETE ACCOUNT</button>
+    </div>
   </section>
   <form id="recoveryForm" class="panel hidden">
     <div class="eyebrow">ACCOUNT RECOVERY</div><h2 style="margin:10px 0;font-size:25px">Reset your password.</h2>
@@ -71,7 +81,7 @@ button{font:inherit}.primary,.google,.secondary{width:100%;min-height:44px;margi
   </form>
 </main>
 <script type="module">
-import { auth, createEmailAccount, signInEmail, signInGoogle, signOutAccount, sendVerification, sendPasswordReset, watchAuth, getProfile, claimUsername } from "./hrr-auth.js";
+import { auth, createEmailAccount, signInEmail, signInGoogle, signOutAccount, sendVerification, sendPasswordReset, watchAuth, getProfile, claimUsername, deleteCurrentAccount } from "./hrr-auth.js";
 const $ = id => document.getElementById(id);
 const statusBox = $("status");
 let currentUser = null;
@@ -97,6 +107,10 @@ function explainError(error){
     "auth/popup-closed-by-user":"Google sign-in was closed before it finished.",
     "auth/popup-blocked":"Your browser blocked the Google sign-in window. Allow pop-ups and try again.",
     "auth/unauthorized-domain":"This website domain has not been added to Firebase Authentication's authorized domains yet.",
+    "auth/requires-recent-login":"For security, sign out and sign back in before deleting your account.",
+    "auth/wrong-password":"That password was not accepted. Please try again.",
+    "reauth-password-required":"Enter your password to confirm account deletion.",
+    "reauth-method-unavailable":"This account's sign-in method cannot be reverified here. Contact HRR support for help with deletion.",
     "username-taken":"That username is already taken. Try another one.",
     "invalid-username":"Use 3–16 letters, numbers, or underscores.",
     "username-already-set":"This account already has a username."
@@ -171,6 +185,27 @@ $("resendButton").addEventListener("click",async()=>{
   catch(error){say(explainError(error));}
 });
 $("signOutButton").addEventListener("click",async()=>{try{await signOutAccount();say("You have signed out.");}catch(error){say(explainError(error));}});
+
+$("deleteAccountButton").addEventListener("click",async()=>{
+  if(!currentUser){say("Sign in before deleting your account.");return;}
+  if($("deleteConfirm").value.trim()!=="DELETE"){say("Type DELETE exactly to confirm.");return;}
+  if(!window.confirm("Permanently delete your HRR account and its associated cloud data? This cannot be undone."))return;
+  const button=$("deleteAccountButton");
+  button.disabled=true;button.textContent="DELETING ACCOUNT…";clearMessage();
+  try{
+    await deleteCurrentAccount($("deletePassword").value);
+    currentUser=null;currentProfile=null;
+    $("signedInPanel").classList.add("hidden");
+    $("authPanel").classList.remove("hidden");
+    showMode("login");
+    say("Your HRR account and associated HRR cloud data have been deleted.");
+  }catch(error){
+    say(explainError(error));
+  }finally{
+    button.disabled=false;button.textContent="PERMANENTLY DELETE ACCOUNT";
+  }
+});
+
 watchAuth(async user=>{
   currentUser=user;
   currentProfile=null;
