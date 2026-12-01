@@ -61,7 +61,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasAll([
             'highScore', 'kills', 'bosses', 'wins', 'deathless',
             'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
-            'forge', 'guns', 'gun', 'updatedAt'
+            'forge', 'guns', 'gun', 'achievements', 'updatedAt'
           ])
           && request.resource.data.keys().hasOnly([
             'highScore', 'kills', 'bosses', 'wins', 'deathless',
@@ -83,6 +83,8 @@ service cloud.firestore {
           && request.resource.data.guns is list
           && request.resource.data.guns.size() <= 32
           && request.resource.data.gun is string
+          && request.resource.data.achievements is list
+          && request.resource.data.achievements.size() <= 128
           && request.resource.data.updatedAt is timestamp;
         allow delete: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
       }
