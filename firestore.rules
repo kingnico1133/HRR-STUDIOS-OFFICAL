@@ -1,6 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
     function validVote() {
       let data = request.resource.data;
       let reasons = data.reasons;
@@ -20,11 +24,73 @@ service cloud.firestore {
 
     match /votes/{userId} {
       allow read: if true;
-      allow create, update: if request.auth != null
+      allow create, update: if signedIn()
         && request.auth.uid == userId
         && validVote();
-      allow delete: if request.auth != null
-        && request.auth.uid == userId;
+      allow delete: if signedIn() && request.auth.uid == userId;
+    }
+
+    // Public username lookup is limited to exact document reads.
+    // The username registry stores no email addresses or passwords.
+    match /usernames/{usernameKey} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
+    }
+
+    // A player can read their own profile. Email addresses are not copied here.
+    match /users/{uid} {
+      allow get: if signedIn() && request.auth.uid == uid;
+      allow list: if false;
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'usernameKey', 'createdAt'])
+        && request.resource.data.username is string
+        && request.resource.data.username.size() >= 3
+        && request.resource.data.username.size() <= 16
+        && request.resource.data.usernameKey is string
+        && request.resource.data.usernameKey == request.resource.data.username.lower()
+        && request.resource.data.createdAt is timestamp;
+      allow update, delete: if false;
+
+      match /gameData/{gameId} {
+        allow get: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
+        allow list: if false;
+        allow create, update: if signedIn()
+          && request.auth.uid == uid
+          && gameId == 'voidBreach'
+          && request.resource.data.keys().hasAll([
+            'highScore', 'kills', 'bosses', 'wins', 'deathless',
+            'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
+            'forge', 'guns', 'gun', 'updatedAt'
+          ])
+          && request.resource.data.keys().hasOnly([
+            'highScore', 'kills', 'bosses', 'wins', 'deathless',
+            'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
+            'forge', 'guns', 'gun', 'updatedAt'
+          ])
+          && request.resource.data.highScore is int
+          && request.resource.data.kills is int
+          && request.resource.data.bosses is int
+          && request.resource.data.wins is int
+          && request.resource.data.deathless is int
+          && request.resource.data.bestWave is int
+          && request.resource.data.endlessBest is int
+          && request.resource.data.bank is int
+          && request.resource.data.owned is list
+          && request.resource.data.owned.size() <= 64
+          && request.resource.data.sel is string
+          && request.resource.data.forge is map
+          && request.resource.data.guns is list
+          && request.resource.data.guns.size() <= 32
+          && request.resource.data.gun is string
+          && request.resource.data.updatedAt is timestamp;
+        allow delete: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
+      }
     }
   }
 }
