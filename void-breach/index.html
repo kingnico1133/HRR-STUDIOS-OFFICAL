@@ -80,6 +80,12 @@
       syncButton();
     })();
   </script>
-  <script src="game.js?v=20261128"></script>
+  <script type="module">
+    import { prepareGameSync } from "./hrr-game-sync.js";
+    try { await prepareGameSync(); } catch (error) { console.warn("[HRR] Starting with local save.", error); }
+    const gameScript = document.createElement("script");
+    gameScript.src = "game.js?v=20261130";
+    document.body.appendChild(gameScript);
+  </script>
 </body>
 </html>
