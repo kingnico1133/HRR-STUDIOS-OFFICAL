@@ -36,8 +36,7 @@ service cloud.firestore {
       allow get: if true;
       allow list: if false;
       allow create: if signedIn()
-        && request.resource.data.keys().hasOnly(['uid', 'createdAt'])
-        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['createdAt'])
         && request.resource.data.createdAt is timestamp;
       allow update, delete: if false;
     }
