@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090b">
+<title>HRR Account — HRR Studios</title>
+<style>
+:root{color-scheme:dark;--bg:#09090b;--panel:#111114;--line:#30282b;--ink:#f1eded;--muted:#aaa1a3;--red:#a52c3b;--red2:#d34b5b}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,rgba(135,25,43,.22),transparent 38rem),var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+a{color:#e08b94}.top{height:68px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 1080px)/2));background:rgba(9,9,11,.8);backdrop-filter:blur(18px)}
+.brand{color:#f1eded;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.17em}.brand small{display:block;color:#82777a;font-size:8px;margin-top:4px}
+.top a:last-child{font-size:12px;text-decoration:none;color:#c8bfc1}
+main{width:min(480px,calc(100% - 32px));margin:65px auto 80px}.eyebrow{color:#d47781;font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(36px,8vw,48px);letter-spacing:-.06em;margin:13px 0 10px}.intro{color:var(--muted);font-size:14px;line-height:1.7;margin:0 0 26px}
+.panel{border:1px solid #3a3034;background:rgba(17,17,20,.92);padding:25px;box-shadow:0 24px 70px rgba(0,0,0,.35)}
+.tabs{display:flex;gap:8px;margin-bottom:22px}.tab{flex:1;border:1px solid var(--line);background:transparent;color:#aaa1a3;padding:11px;cursor:pointer}.tab.active{border-color:#a94351;background:rgba(165,44,59,.14);color:#fff}
+label{display:block;font-size:11px;font-weight:700;color:#d9d1d2;margin:15px 0 7px}input{width:100%;height:44px;border:1px solid #40383b;background:#09090b;color:#fff;padding:0 12px;font:14px inherit;outline:none}input:focus{border-color:#c34b5a;box-shadow:0 0 0 3px rgba(195,75,90,.12)}
+button{font:inherit}.primary,.google,.secondary{width:100%;min-height:44px;margin-top:17px;cursor:pointer;font-size:12px;font-weight:750}.primary{border:1px solid #b63747;background:linear-gradient(135deg,#9e2938,#bd3949);color:#fff}.google,.secondary{border:1px solid #4a4144;background:#171619;color:#f0e9e9}.google{margin-top:10px}.google span{font-weight:900;margin-right:8px}
+.switch{border:0;background:none;color:#d98a93;cursor:pointer;font-size:12px;padding:14px 0 0}.hint{color:#8f8588;font-size:11px;line-height:1.65;margin:13px 0 0}.privacy{margin-top:17px;padding:15px;border:1px solid #2d292c;background:rgba(255,255,255,.025);color:#aaa1a3;font-size:11px;line-height:1.7}.privacy strong{color:#e8e0e1}
+.status{display:none;padding:12px 13px;margin:0 0 16px;border:1px solid #574149;background:rgba(165,44,59,.1);color:#f0dfe1;font-size:12px;line-height:1.55}.status.show{display:block}.hidden{display:none!important}
+.account-card{border:1px solid #3a3034;background:rgba(17,17,20,.92);padding:24px}.account-name{font-size:25px;font-weight:800;letter-spacing:-.04em}.muted{color:#aaa1a3;font-size:12px;line-height:1.7}.pill{display:inline-block;margin-top:13px;padding:6px 9px;border:1px solid #594149;color:#e6b7bd;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+@media(max-width:520px){main{margin-top:42px}.panel{padding:19px}.top{padding:0 17px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">HRR STUDIOS<small>INDEPENDENT GAME DEVELOPMENT</small></a><a href="index.html">← Back to studio</a></header>
+<main>
+  <div class="eyebrow">HRR STUDIOS / PLAYER IDENTITY</div>
+  <h1>Your HRR account.</h1>
+  <p class="intro">One account for HRR Studios and VOID BREACH. Keep your unlocked ships, permanent upgrades, and records connected to your player profile.</p>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <section id="authPanel" class="panel">
+    <div class="tabs"><button class="tab active" id="loginTab" type="button">SIGN IN</button><button class="tab" id="registerTab" type="button">CREATE ACCOUNT</button></div>
+    <form id="loginForm">
+      <label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="email" required>
+      <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
+      <button class="primary" type="submit">SIGN IN</button>
+      <button class="switch" id="forgotButton" type="button">Forgot password?</button>
+      <button class="google" id="googleLogin" type="button"><span>G</span> Continue with Google</button>
+    </form>
+    <form id="registerForm" class="hidden">
+      <label for="newUsername">Unique username</label><input id="newUsername" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required>
+      <p class="hint">3–16 characters. Letters, numbers, and underscores only.</p>
+      <label for="newEmail">Email address</label><input id="newEmail" type="email" autocomplete="email" required>
+      <label for="newPassword">Password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+      <button class="primary" type="submit">CREATE HRR ACCOUNT</button>
+      <button class="google" id="googleRegister" type="button"><span>G</span> Sign up with Google</button>
+    </form>
+    <form id="claimForm" class="hidden">
+      <label for="claimUsername">Choose your unique HRR username</label><input id="claimUsername" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required>
+      <button class="primary" type="submit">SAVE USERNAME</button>
+    </form>
+    <div class="privacy"><strong>Your privacy matters.</strong><br>Your email address is used for sign-in, verification, and account recovery. It is not displayed publicly or shared with other players. Your password is securely handled by Firebase Authentication; HRR never asks you to share it. Only your username and information you choose to make public will appear on your player profile.</div>
+  </section>
+  <section id="signedInPanel" class="account-card hidden">
+    <div class="eyebrow">SIGNED IN TO HRR</div>
+    <div id="accountUsername" class="account-name">Player</div>
+    <p id="accountEmail" class="muted"></p>
+    <div id="verificationStatus" class="pill"></div>
+    <p class="muted" id="verificationHelp"></p>
+    <button class="secondary hidden" id="resendButton" type="button">RESEND VERIFICATION EMAIL</button>
+    <button class="secondary" id="signOutButton" type="button">SIGN OUT</button>
+  </section>
+  <form id="recoveryForm" class="panel hidden">
+    <div class="eyebrow">ACCOUNT RECOVERY</div><h2 style="margin:10px 0;font-size:25px">Reset your password.</h2>
+    <p class="muted">Enter the email address connected to your HRR account. We'll send a secure reset link.</p>
+    <label for="recoveryEmail">Email address</label><input id="recoveryEmail" type="email" autocomplete="email" required>
+    <button class="primary" type="submit">SEND RESET LINK</button>
+    <button class="switch" id="backToLogin" type="button">Back to sign in</button>
+  </form>
+</main>
+<script type="module">
+import { auth, createEmailAccount, signInEmail, signInGoogle, signOutAccount, sendVerification, sendPasswordReset, watchAuth, getProfile, claimUsername } from "./hrr-auth.js";
+const $ = id => document.getElementById(id);
+const statusBox = $("status");
+let currentUser = null;
+let currentProfile = null;
+function say(message){statusBox.textContent=message;statusBox.classList.add("show");}
+function clearMessage(){statusBox.textContent="";statusBox.classList.remove("show");}
+function showMode(mode){
+  clearMessage();
+  $("loginTab").classList.toggle("active",mode==="login");
+  $("registerTab").classList.toggle("active",mode==="register");
+  $("loginForm").classList.toggle("hidden",mode!=="login");
+  $("registerForm").classList.toggle("hidden",mode!=="register");
+  $("claimForm").classList.add("hidden");
+  $("recoveryForm").classList.add("hidden");
+}
+function explainError(error){
+  const code=error && error.code || error.message || "";
+  const messages={
+    "auth/email-already-in-use":"That email already has an account. Try signing in instead.",
+    "auth/invalid-email":"Please enter a valid email address.",
+    "auth/weak-password":"Choose a stronger password with at least 8 characters.",
+    "auth/invalid-credential":"That email and password combination wasn't recognized.",
+    "auth/popup-closed-by-user":"Google sign-in was closed before it finished.",
+    "auth/popup-blocked":"Your browser blocked the Google sign-in window. Allow pop-ups and try again.",
+    "auth/unauthorized-domain":"This website domain has not been added to Firebase Authentication's authorized domains yet.",
+    "username-taken":"That username is already taken. Try another one.",
+    "invalid-username":"Use 3–16 letters, numbers, or underscores.",
+    "username-already-set":"This account already has a username."
+  };
+  return messages[code] || "Something went wrong. Please try again in a moment.";
+}
+async function finishUsername(username){
+  if(!currentUser) return;
+  try{
+    await claimUsername(currentUser.uid,username);
+    currentProfile=await getProfile(currentUser.uid);
+    renderAccount();
+    say("Your HRR username is ready.");
+  }catch(error){say(explainError(error));}
+}
+function showClaim(){
+  $("authPanel").classList.remove("hidden");
+  $("signedInPanel").classList.add("hidden");
+  $("loginForm").classList.add("hidden");
+  $("registerForm").classList.add("hidden");
+  $("claimForm").classList.remove("hidden");
+  $("recoveryForm").classList.add("hidden");
+}
+function renderAccount(){
+  const hasProfile=!!currentProfile;
+  $("authPanel").classList.toggle("hidden",!!currentUser && hasProfile);
+  $("signedInPanel").classList.toggle("hidden",!currentUser || !hasProfile);
+  if(currentUser && !hasProfile){showClaim();return;}
+  if(!currentUser)return;
+  $("accountUsername").textContent=currentProfile.username;
+  $("accountEmail").textContent=currentUser.email || "Google account";
+  const verified=currentUser.emailVerified;
+  $("verificationStatus").textContent=verified?"EMAIL VERIFIED":"EMAIL NOT VERIFIED";
+  $("verificationHelp").textContent=verified?"Your account email is verified.":"Check your inbox for the verification link. You can resend it below.";
+  $("resendButton").classList.toggle("hidden",verified || !currentUser.email);
+}
+$("loginTab").addEventListener("click",()=>showMode("login"));
+$("registerTab").addEventListener("click",()=>showMode("register"));
+$("forgotButton").addEventListener("click",()=>{$("authPanel").classList.add("hidden");$("recoveryForm").classList.remove("hidden");clearMessage();});
+$("backToLogin").addEventListener("click",()=>{$("recoveryForm").classList.add("hidden");$("authPanel").classList.remove("hidden");showMode("login");});
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault();clearMessage();
+  try{await signInEmail($("loginEmail").value,$("loginPassword").value);say("Signed in. Loading your HRR account…");}
+  catch(error){say(explainError(error));}
+});
+$("registerForm").addEventListener("submit",async event=>{
+  event.preventDefault();clearMessage();
+  try{
+    const credential=await createEmailAccount($("newEmail").value,$("newPassword").value);
+    currentUser=credential.user;
+    await sendVerification(currentUser);
+    await finishUsername($("newUsername").value);
+    if(currentProfile)say("Account created! Check your email and click the verification link.");
+  }catch(error){say(explainError(error));}
+});
+async function googleFlow(){
+  clearMessage();
+  try{await signInGoogle();say("Google sign-in complete. Checking your HRR profile…");}
+  catch(error){say(explainError(error));}
+}
+$("googleLogin").addEventListener("click",googleFlow);
+$("googleRegister").addEventListener("click",googleFlow);
+$("claimForm").addEventListener("submit",async event=>{event.preventDefault();await finishUsername($("claimUsername").value);});
+$("recoveryForm").addEventListener("submit",async event=>{
+  event.preventDefault();clearMessage();
+  try{await sendPasswordReset($("recoveryEmail").value);say("If an account uses that email, a password-reset message has been sent. Check your inbox and spam folder.");}
+  catch(error){say(explainError(error));}
+});
+$("resendButton").addEventListener("click",async()=>{
+  try{await sendVerification(currentUser);say("Verification email sent. Check your inbox and spam folder.");}
+  catch(error){say(explainError(error));}
+});
+$("signOutButton").addEventListener("click",async()=>{try{await signOutAccount();say("You have signed out.");}catch(error){say(explainError(error));}});
+watchAuth(async user=>{
+  currentUser=user;
+  currentProfile=null;
+  if(user){
+    try{currentProfile=await getProfile(user.uid);}
+    catch(error){say("Signed in, but your profile could not be loaded. Check the Firestore rules.");}
+  }
+  renderAccount();
+});
+</script>
+</body>
+</html>
