@@ -31,14 +31,19 @@ service cloud.firestore {
     }
 
     // Public username lookup is limited to exact document reads.
-    // The username registry stores no email addresses or passwords.
+    // Username documents contain no email address or account ID.
     match /usernames/{usernameKey} {
       allow get: if true;
       allow list: if false;
       allow create: if signedIn()
         && request.resource.data.keys().hasOnly(['createdAt'])
         && request.resource.data.createdAt is timestamp
-        && usernameKey.matches('^[a-z0-9_]{3,16}
+        && usernameKey.matches('^[a-z0-9_]{3,16}$')
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameKey == usernameKey;
+      allow update, delete: if false;
+    }
+
+    // A player can read their own profile. Email addresses are not copied here.
     match /users/{uid} {
       allow get: if signedIn() && request.auth.uid == uid;
       allow list: if false;
@@ -48,8 +53,11 @@ service cloud.firestore {
         && request.resource.data.username is string
         && request.resource.data.username.size() >= 3
         && request.resource.data.username.size() <= 16
+        && request.resource.data.username.matches('^[A-Za-z0-9_]{3,16}$')
         && request.resource.data.usernameKey is string
-        && request.resource.data.usernameKey.matches('^[a-z0-9_]{3,16}
+        && request.resource.data.usernameKey.matches('^[a-z0-9_]{3,16}$')
+        && request.resource.data.createdAt is timestamp
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameKey)).data.createdAt is timestamp;
       allow update, delete: if false;
 
       match /gameData/{gameId} {
@@ -66,7 +74,7 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly([
             'highScore', 'kills', 'bosses', 'wins', 'deathless',
             'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
-            'forge', 'guns', 'gun', 'updatedAt'
+            'forge', 'guns', 'gun', 'achievements', 'updatedAt'
           ])
           && request.resource.data.highScore is int
           && request.resource.data.kills is int
@@ -85,157 +93,6 @@ service cloud.firestore {
           && request.resource.data.gun is string
           && request.resource.data.achievements is list
           && request.resource.data.achievements.size() <= 128
-          && request.resource.data.updatedAt is timestamp;
-        allow delete: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
-      }
-    }
-  }
-})
-        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameKey == usernameKey;
-      allow update, delete: if false;
-    }
-
-    // A player can read their own profile. Email addresses are not copied here.
-    match /users/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list: if false;
-      allow create: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username', 'usernameKey', 'createdAt'])
-        && request.resource.data.username is string
-        && request.resource.data.username.size() >= 3
-        && request.resource.data.username.size() <= 16
-        && request.resource.data.usernameKey is string
-        && request.resource.data.createdAt is timestamp;
-      allow update, delete: if false;
-
-      match /gameData/{gameId} {
-        allow get: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
-        allow list: if false;
-        allow create, update: if signedIn()
-          && request.auth.uid == uid
-          && gameId == 'voidBreach'
-          && request.resource.data.keys().hasAll([
-            'highScore', 'kills', 'bosses', 'wins', 'deathless',
-            'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
-            'forge', 'guns', 'gun', 'updatedAt'
-          ])
-          && request.resource.data.keys().hasOnly([
-            'highScore', 'kills', 'bosses', 'wins', 'deathless',
-            'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
-            'forge', 'guns', 'gun', 'updatedAt'
-          ])
-          && request.resource.data.highScore is int
-          && request.resource.data.kills is int
-          && request.resource.data.bosses is int
-          && request.resource.data.wins is int
-          && request.resource.data.deathless is int
-          && request.resource.data.bestWave is int
-          && request.resource.data.endlessBest is int
-          && request.resource.data.bank is int
-          && request.resource.data.owned is list
-          && request.resource.data.owned.size() <= 64
-          && request.resource.data.sel is string
-          && request.resource.data.forge is map
-          && request.resource.data.guns is list
-          && request.resource.data.guns.size() <= 32
-          && request.resource.data.gun is string
-          && request.resource.data.updatedAt is timestamp;
-        allow delete: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
-      }
-    }
-  }
-})
-        && request.resource.data.createdAt is timestamp
-        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.usernameKey)).data.createdAt is timestamp;
-      allow update, delete: if false;
-
-      match /gameData/{gameId} {
-        allow get: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
-        allow list: if false;
-        allow create, update: if signedIn()
-          && request.auth.uid == uid
-          && gameId == 'voidBreach'
-          && request.resource.data.keys().hasAll([
-            'highScore', 'kills', 'bosses', 'wins', 'deathless',
-            'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
-            'forge', 'guns', 'gun', 'updatedAt'
-          ])
-          && request.resource.data.keys().hasOnly([
-            'highScore', 'kills', 'bosses', 'wins', 'deathless',
-            'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
-            'forge', 'guns', 'gun', 'updatedAt'
-          ])
-          && request.resource.data.highScore is int
-          && request.resource.data.kills is int
-          && request.resource.data.bosses is int
-          && request.resource.data.wins is int
-          && request.resource.data.deathless is int
-          && request.resource.data.bestWave is int
-          && request.resource.data.endlessBest is int
-          && request.resource.data.bank is int
-          && request.resource.data.owned is list
-          && request.resource.data.owned.size() <= 64
-          && request.resource.data.sel is string
-          && request.resource.data.forge is map
-          && request.resource.data.guns is list
-          && request.resource.data.guns.size() <= 32
-          && request.resource.data.gun is string
-          && request.resource.data.updatedAt is timestamp;
-        allow delete: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
-      }
-    }
-  }
-})
-        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.usernameKey == usernameKey;
-      allow update, delete: if false;
-    }
-
-    // A player can read their own profile. Email addresses are not copied here.
-    match /users/{uid} {
-      allow get: if signedIn() && request.auth.uid == uid;
-      allow list: if false;
-      allow create: if signedIn()
-        && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username', 'usernameKey', 'createdAt'])
-        && request.resource.data.username is string
-        && request.resource.data.username.size() >= 3
-        && request.resource.data.username.size() <= 16
-        && request.resource.data.usernameKey is string
-        && request.resource.data.createdAt is timestamp;
-      allow update, delete: if false;
-
-      match /gameData/{gameId} {
-        allow get: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
-        allow list: if false;
-        allow create, update: if signedIn()
-          && request.auth.uid == uid
-          && gameId == 'voidBreach'
-          && request.resource.data.keys().hasAll([
-            'highScore', 'kills', 'bosses', 'wins', 'deathless',
-            'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
-            'forge', 'guns', 'gun', 'updatedAt'
-          ])
-          && request.resource.data.keys().hasOnly([
-            'highScore', 'kills', 'bosses', 'wins', 'deathless',
-            'bestWave', 'endlessBest', 'bank', 'owned', 'sel',
-            'forge', 'guns', 'gun', 'updatedAt'
-          ])
-          && request.resource.data.highScore is int
-          && request.resource.data.kills is int
-          && request.resource.data.bosses is int
-          && request.resource.data.wins is int
-          && request.resource.data.deathless is int
-          && request.resource.data.bestWave is int
-          && request.resource.data.endlessBest is int
-          && request.resource.data.bank is int
-          && request.resource.data.owned is list
-          && request.resource.data.owned.size() <= 64
-          && request.resource.data.sel is string
-          && request.resource.data.forge is map
-          && request.resource.data.guns is list
-          && request.resource.data.guns.size() <= 32
-          && request.resource.data.gun is string
           && request.resource.data.updatedAt is timestamp;
         allow delete: if signedIn() && request.auth.uid == uid && gameId == 'voidBreach';
       }
