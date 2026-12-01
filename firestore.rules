@@ -53,7 +53,6 @@ service cloud.firestore {
         && request.resource.data.username.size() >= 3
         && request.resource.data.username.size() <= 16
         && request.resource.data.usernameKey is string
-        && request.resource.data.usernameKey == request.resource.data.username.lower()
         && request.resource.data.createdAt is timestamp;
       allow update, delete: if false;
 
