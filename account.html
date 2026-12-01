@@ -195,7 +195,7 @@ $("resendButton").addEventListener("click",async()=>{
   try{await sendVerification(currentUser);say("Verification email sent. Check your inbox and spam folder.");}
   catch(error){say(explainError(error));}
 });
-$("signOutButton").addEventListener("click",async()=>{try{await signOutAccount();say("You have signed out.");}catch(error){say(explainError(error));}});
+$("signOutButton").addEventListener("click",async()=>{try{await signOutAccount();showMode("login");say("You have signed out.");}catch(error){say(explainError(error));}});
 
 $("deleteAccountButton").addEventListener("click",async()=>{
   if(!currentUser){say("Sign in before deleting your account.");return;}
