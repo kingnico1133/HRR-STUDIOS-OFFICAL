@@ -10,6 +10,7 @@ import {
   EmailAuthProvider,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  getAdditionalUserInfo,
   sendEmailVerification,
   sendPasswordResetEmail,
   onAuthStateChanged
@@ -39,13 +40,18 @@ const googleProvider = new GoogleAuthProvider();
 googleProvider.setCustomParameters({ prompt: "select_account" });
 
 export function createEmailAccount(email, password) {
-  return createUserWithEmailAndPassword(auth, email.trim(), password);
+  throw new Error("registration-paused");
 }
 export function signInEmail(email, password) {
   return signInWithEmailAndPassword(auth, email.trim(), password);
 }
-export function signInGoogle() {
-  return signInWithPopup(auth, googleProvider);
+export async function signInGoogle() {
+  const credential = await signInWithPopup(auth, googleProvider);
+  if (getAdditionalUserInfo(credential)?.isNewUser) {
+    await deleteUser(credential.user);
+    throw new Error("registration-paused");
+  }
+  return credential;
 }
 export function signOutAccount() {
   return signOut(auth);
