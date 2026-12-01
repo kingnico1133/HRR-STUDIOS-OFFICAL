@@ -867,7 +867,7 @@ const ACHIEVEMENTS=[
 ];
 let unlockedAch=new Set();
 try{unlockedAch=new Set(JSON.parse(STORE.getItem('vb_ach')||'[]'));}catch(e){}
-const saveAch=()=>{try{STORE.setItem('vb_ach',JSON.stringify([...unlockedAch]));}catch(e){}};
+const saveAch=()=>{try{STORE.setItem('vb_ach',JSON.stringify([...unlockedAch]));STORE.setItem('vb_save_updated_at',String(Date.now()));}catch(e){}try{window.dispatchEvent(new Event('hrr-save-updated'));}catch(e){}};
 class AchPop{
   constructor(){this.q=[];this.cur=null;this.t=0;}
   trigger(a){if(!this.q.find(x=>x.id===a.id)&&!unlockedAch.has(a.id)){this.q.push(a);}}
