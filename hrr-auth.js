@@ -6,6 +6,10 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signOut,
+  deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   sendEmailVerification,
   sendPasswordResetEmail,
   onAuthStateChanged
@@ -14,6 +18,7 @@ import {
   getFirestore,
   doc,
   getDoc,
+  deleteDoc,
   runTransaction,
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
@@ -84,4 +89,41 @@ export async function claimUsername(uid, rawUsername) {
       createdAt: serverTimestamp()
     });
   });
+}
+
+export async function deleteCurrentAccount(password = "") {
+  const user = auth.currentUser;
+  if (!user) throw new Error("not-signed-in");
+  const providers = (user.providerData || []).map(item => item.providerId);
+  if (providers.includes("google.com")) {
+    await reauthenticateWithPopup(user, googleProvider);
+  } else if (user.email && providers.includes("password")) {
+    if (!password) throw new Error("reauth-password-required");
+    const credential = EmailAuthProvider.credential(user.email, password);
+    await reauthenticateWithCredential(user, credential);
+  } else {
+    throw new Error("reauth-method-unavailable");
+  }
+
+  const uid = user.uid;
+  const profileRef = doc(db, "users", uid);
+  const voteRef = doc(db, "votes", uid);
+  const saveRef = doc(db, "users", uid, "gameData", "voidBreach");
+  const profileSnap = await getDoc(profileRef);
+
+  await deleteDoc(voteRef);
+  await deleteDoc(saveRef);
+
+  if (profileSnap.exists()) {
+    const usernameKey = profileSnap.data().usernameKey;
+    await runTransaction(db, async transaction => {
+      const freshProfile = await transaction.get(profileRef);
+      if (!freshProfile.exists()) return;
+      const key = freshProfile.data().usernameKey;
+      if (key) transaction.delete(doc(db, "usernames", key));
+      transaction.delete(profileRef);
+    });
+  }
+
+  await deleteUser(user);
 }
