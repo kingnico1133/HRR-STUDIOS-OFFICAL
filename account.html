@@ -134,6 +134,9 @@ function showClaim(){
   $("loginForm").classList.add("hidden");
   $("registerForm").classList.add("hidden");
   $("claimForm").classList.remove("hidden");
+  $("signedInPanel").classList.remove("hidden");
+  $("accountUsername").textContent="Finish your profile";
+  $("accountEmail").textContent=currentUser.email || (currentUser.isAnonymous ? "Anonymous rating account" : "Signed in");
   $("recoveryForm").classList.add("hidden");
 }
 function renderAccount(){
