@@ -29,7 +29,7 @@ const easeOut=t=>1-Math.pow(1-t,3);
 // ── Storage ───────────────────────────────────────────────────────────────────
 let HS=0;
 try{HS=parseInt(STORE.getItem('vb_hs')||'0');}catch(e){}
-const saveHS=s=>{try{if(s>HS){HS=s;STORE.setItem('vb_hs',s);}}catch(e){}};
+const saveHS=s=>{try{if(s>HS){HS=s;STORE.setItem('vb_hs',s);STORE.setItem('vb_save_updated_at',String(Date.now()));try{window.dispatchEvent(new Event('hrr-save-updated'));}catch(e){}}}catch(e){}};
 let privOK=false;
 try{privOK=STORE.getItem('vb_p')==='1';}catch(e){}
 const acceptPrivacy=()=>{try{STORE.setItem('vb_p','1');}catch(e){}privOK=true;};
@@ -96,7 +96,7 @@ class Pickup{
 }
 let SAVE={kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol'};
 try{Object.assign(SAVE,JSON.parse(STORE.getItem('vb_save')||'{}'));}catch(e){}
-const persist=()=>{try{STORE.setItem('vb_save',JSON.stringify(SAVE));}catch(e){}};
+const persist=()=>{try{STORE.setItem('vb_save',JSON.stringify(SAVE));STORE.setItem('vb_save_updated_at',String(Date.now()));}catch(e){}try{window.dispatchEvent(new Event('hrr-save-updated'));}catch(e){}};
 const fixSave=()=>{SAVE.forge=SAVE.forge&&typeof SAVE.forge==='object'?SAVE.forge:{};const g=Array.isArray(SAVE.guns)?SAVE.guns:[];SAVE.guns=g.includes('pistol')?g:['pistol',...g];if(!SAVE.gun)SAVE.gun='pistol';};fixSave();
 // ── VOID FORGE: permanent upgrades (bought with banked coins). Capped so they help, never trivialise the game. ──
 const FORGE=[
@@ -867,7 +867,7 @@ const ACHIEVEMENTS=[
 ];
 let unlockedAch=new Set();
 try{unlockedAch=new Set(JSON.parse(STORE.getItem('vb_ach')||'[]'));}catch(e){}
-const saveAch=()=>{try{STORE.setItem('vb_ach',JSON.stringify([...unlockedAch]));}catch(e){}};
+const saveAch=()=>{try{STORE.setItem('vb_ach',JSON.stringify([...unlockedAch]));STORE.setItem('vb_save_updated_at',String(Date.now()));}catch(e){}try{window.dispatchEvent(new Event('hrr-save-updated'));}catch(e){}};
 class AchPop{
   constructor(){this.q=[];this.cur=null;this.t=0;}
   trigger(a){if(!this.q.find(x=>x.id===a.id)&&!unlockedAch.has(a.id)){this.q.push(a);}}
@@ -1601,7 +1601,8 @@ class Game{
   _overBtns(){const y=H/2+142,h=IS_TOUCH?44:34,w=170;return[{id:'home',x:W/2-178,y,w,h},{id:'new',x:W/2+8,y,w,h}];}
   _resetRect(){return IS_TOUCH?{x:W-204,y:H-54,w:192,h:40}:{x:W-190,y:H-42,w:176,h:28};}
   _resetAll(){
-    STORE.clear();
+    ['vb_save','vb_hs','vb_lb','vb_ach','vb_save_updated_at'].forEach(k=>STORE.removeItem(k));
+    STORE.setItem('vb_reset_pending','1');
     Object.assign(SAVE,{kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0});
     HS=0;leaderboard=[];unlockedAch=new Set();Object.assign(OPT,{shake:true,nums:true,fps:false});
     acceptPrivacy();persist();STORE.setItem('vb_ver','10.7');GAME_HOOKS._pct=-1;
