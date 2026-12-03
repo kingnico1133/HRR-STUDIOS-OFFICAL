@@ -20,6 +20,16 @@ const parseSave = () => {
   try { return JSON.parse(localGet("vb_save") || "null"); }
   catch (_) { return null; }
 };
+function hasLocalProgress(save = parseSave()) {
+  if (!save || typeof save !== "object" || Array.isArray(save)) return false;
+  const counters = ["kills", "bosses", "wins", "deathless", "bestWave", "endlessBest", "bank"];
+  if (counters.some(key => Number(save[key]) > 0)) return true;
+  if (save.sel && save.sel !== "vanguard") return true;
+  if (Array.isArray(save.owned) && save.owned.length > 0) return true;
+  if (Array.isArray(save.guns) && save.guns.some(gun => gun !== "pistol")) return true;
+  if (save.forge && typeof save.forge === "object" && Object.values(save.forge).some(level => Number(level) > 0)) return true;
+  return false;
+}
 function preserveLocalSave(label) {
   const save = parseSave();
   const highScore = Number.parseInt(localGet("vb_hs") || "0", 10) || 0;
@@ -29,7 +39,7 @@ function preserveLocalSave(label) {
       return Array.isArray(value) ? value : [];
     } catch (_) { return []; }
   })();
-  if (!save && highScore <= 0 && !achievements.length) return false;
+  if (!hasLocalProgress(save) && highScore <= 0 && !achievements.length) return false;
   const snapshot = {
     savedAt: Date.now(),
     save,
@@ -157,7 +167,10 @@ export async function prepareGameSync() {
         const localUid = localGet("vb_account_uid");
         const snapshot = await getDoc(saveRef);
         const localSave = parseSave();
-        const localHasProgress = !!localSave || Number(localGet("vb_hs") || "0") > 0;
+        const localAchievements = (() => { try { const value = JSON.parse(localGet("vb_ach") || "[]"); return Array.isArray(value) ? value : []; } catch (_) { return []; } })();
+        const localHasProgress = hasLocalProgress(localSave)
+          || Number(localGet("vb_hs") || "0") > 0
+          || localAchievements.length > 0;
 
         if (localUid && localUid !== uid) {
           preserveLocalSave(localUid);
