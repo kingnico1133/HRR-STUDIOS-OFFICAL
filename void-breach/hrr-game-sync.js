@@ -112,19 +112,48 @@ function announce(status) {
 }
 
 export async function prepareGameSync() {
-  try {
-    const app = getApps().length ? getApp() : initializeApp(config);
-    const auth = getAuth(app);
-    const db = getFirestore(app);
-    const user = await new Promise(resolve => {
-      let stop = () => {};
-      stop = onAuthStateChanged(auth, value => { stop(); resolve(value); });
-    });
+  const app = getApps().length ? getApp() : initializeApp(config);
+  const auth = getAuth(app);
+  const db = getFirestore(app);
 
-    // Anonymous sign-in is only for feedback voting, not an HRR player account.
-    if (!user || user.isAnonymous) return;
+  let activeUid = null;
+  let stopActive = null;
+  let firstAuthResolved = false;
+  let resolveFirstAuth;
+  const firstAuth = new Promise(resolve => { resolveFirstAuth = resolve; });
 
-    const uid = user.uid;
+  function sameProgress(local, cloud) {
+    const keys = [
+      "highScore", "kills", "bosses", "wins", "deathless", "bestWave",
+      "endlessBest", "bank", "owned", "sel", "forge", "guns", "gun", "achievements"
+    ];
+    const stable = value => {
+      if (Array.isArray(value)) return value.map(stable);
+      if (value && typeof value === "object") {
+        return Object.keys(value).sort().reduce((out, key) => {
+          out[key] = stable(value[key]);
+          return out;
+        }, {});
+      }
+      return value;
+    };
+    return keys.every(key => JSON.stringify(stable(local[key])) === JSON.stringify(stable(cloud[key])));
+  }
+
+  async function activateUser(user) {
+    const nextUid = user && !user.isAnonymous ? user.uid : null;
+    if (nextUid === activeUid) return;
+    if (stopActive) {
+      stopActive();
+      stopActive = null;
+    }
+    activeUid = nextUid;
+    if (!nextUid) {
+      announce(user && user.isAnonymous ? "guest" : "signed-out");
+      return;
+    }
+
+    const uid = nextUid;
     const saveRef = doc(db, "users", uid, "gameData", "voidBreach");
     let pending = null;
     let syncing = false;
@@ -132,24 +161,49 @@ export async function prepareGameSync() {
     let ready = false;
     let reconciling = false;
     let dirtyBeforeReady = false;
+    let disposed = false;
+    const isCurrent = () => !disposed && activeUid === uid;
+    const onSaveUpdated = () => schedule();
+    const onOnline = () => {
+      if (!ready) reconcile();
+      else schedule();
+    };
+
+    function cleanup() {
+      disposed = true;
+      if (pending) clearTimeout(pending);
+      window.removeEventListener("hrr-save-updated", onSaveUpdated);
+      window.removeEventListener("online", onOnline);
+    }
+    stopActive = cleanup;
 
     async function flush() {
-      if (!ready || localGet("vb_account_uid") !== uid) return;
+      if (!isCurrent() || !ready || localGet("vb_account_uid") !== uid) return;
       if (syncing) { queued = true; return; }
       syncing = true;
       try {
-        await setDoc(saveRef, cloudPayload());
-        localRemove("vb_reset_pending");
-        announce("synced");
+        const payload = cloudPayload();
+        await setDoc(saveRef, payload);
+        if (isCurrent()) {
+          localRemove("vb_reset_pending");
+          announce("synced");
+        }
       } catch (error) {
-        console.warn("[HRR cloud save] Sync failed; the browser save remains available locally.", error);
-        announce("offline");
+        if (isCurrent()) {
+          console.warn("[HRR cloud save] Sync failed; the browser save remains available locally.", error);
+          announce("offline");
+        }
       } finally {
         syncing = false;
-        if (queued) { queued = false; flush(); }
+        if (queued && isCurrent()) {
+          queued = false;
+          flush();
+        }
       }
     }
+
     function schedule() {
+      if (!isCurrent()) return;
       if (!ready) {
         dirtyBeforeReady = true;
         reconcile();
@@ -161,13 +215,20 @@ export async function prepareGameSync() {
     }
 
     async function reconcile() {
-      if (ready || reconciling) return;
+      if (!isCurrent() || ready || reconciling) return;
       reconciling = true;
       try {
         const localUid = localGet("vb_account_uid");
         const snapshot = await getDoc(saveRef);
+        if (!isCurrent()) return;
+
         const localSave = parseSave();
-        const localAchievements = (() => { try { const value = JSON.parse(localGet("vb_ach") || "[]"); return Array.isArray(value) ? value : []; } catch (_) { return []; } })();
+        const localAchievements = (() => {
+          try {
+            const value = JSON.parse(localGet("vb_ach") || "[]");
+            return Array.isArray(value) ? value : [];
+          } catch (_) { return []; }
+        })();
         const localHasProgress = hasLocalProgress(localSave)
           || Number(localGet("vb_hs") || "0") > 0
           || localAchievements.length > 0;
@@ -177,22 +238,24 @@ export async function prepareGameSync() {
           if (snapshot.exists()) {
             applyCloud(snapshot.data(), uid);
           } else {
-            ["vb_save","vb_hs","vb_ach","vb_lb","vb_save_updated_at","vb_reset_pending"].forEach(localRemove);
+            ["vb_save", "vb_hs", "vb_ach", "vb_lb", "vb_save_updated_at", "vb_reset_pending"].forEach(localRemove);
             localSet("vb_account_uid", uid);
           }
         } else if (snapshot.exists()) {
           const cloud = snapshot.data();
-          const cloudTime = cloud.updatedAt && typeof cloud.updatedAt.toMillis === "function" ? cloud.updatedAt.toMillis() : 0;
-          const localTime = Number(localGet("vb_save_updated_at") || "0");
           if (localUid === uid && localGet("vb_reset_pending") === "1") {
+            // A deliberate in-game reset is an explicit choice to replace this account's save.
             await setDoc(saveRef, cloudPayload());
+            if (!isCurrent()) return;
             localRemove("vb_reset_pending");
             localSet("vb_account_uid", uid);
-          } else if (localUid === uid && localHasProgress && localTime > (Number(cloud.clientUpdatedAt) || cloudTime)) {
-            await setDoc(saveRef, cloudPayload());
-            localSet("vb_account_uid", uid);
           } else {
-            if (!localUid && localHasProgress) {
+            const localPayload = cloudPayload();
+            if (localUid === uid && localHasProgress && !sameProgress(localPayload, cloud)) {
+              preserveLocalSave(uid);
+              console.warn("[HRR cloud save] Local/cloud saves differed. The local version was backed up; the existing cloud save was kept.");
+              announce("save-conflict-local-backed-up");
+            } else if (!localUid && localHasProgress) {
               preserveLocalSave("guest");
               announce("cloud-kept-guest-backup");
             }
@@ -200,9 +263,14 @@ export async function prepareGameSync() {
           }
         } else {
           localSet("vb_account_uid", uid);
-          if (localHasProgress) await setDoc(saveRef, cloudPayload());
+          if (localHasProgress && (!localUid || localUid === uid)) {
+            await setDoc(saveRef, cloudPayload());
+            if (!isCurrent()) return;
+          }
           localRemove("vb_reset_pending");
         }
+
+        if (!isCurrent()) return;
         ready = true;
         announce("synced");
         if (dirtyBeforeReady) {
@@ -210,21 +278,43 @@ export async function prepareGameSync() {
           schedule();
         }
       } catch (error) {
-        console.warn("[HRR cloud save] Initial sync unavailable; local saves will continue and retry later.", error);
-        announce("offline");
+        if (isCurrent()) {
+          console.warn("[HRR cloud save] Initial sync unavailable; local saves will continue and retry when online.", error);
+          announce("offline");
+        }
       } finally {
         reconciling = false;
       }
     }
 
-    window.addEventListener("hrr-save-updated", schedule);
-    window.addEventListener("online", () => {
-      if (!ready) reconcile();
-      else schedule();
-    });
+    window.addEventListener("hrr-save-updated", onSaveUpdated);
+    window.addEventListener("online", onOnline);
     await reconcile();
-  } catch (error) {
-    console.warn("[HRR cloud save] Cloud sync is unavailable; VOID BREACH will use its local browser save.", error);
-    announce("offline");
+    if (isCurrent()) {
+      try {
+        window.dispatchEvent(new CustomEvent("hrr-cloud-save-applied", { detail: { uid } }));
+      } catch (_) {}
+    }
   }
+
+  const unsubscribe = onAuthStateChanged(auth, async user => {
+    try {
+      await activateUser(user);
+    } catch (error) {
+      console.warn("[HRR cloud save] Could not start account sync; local saves remain available.", error);
+      announce("offline");
+    } finally {
+      if (!firstAuthResolved) {
+        firstAuthResolved = true;
+        resolveFirstAuth();
+      }
+    }
+  });
+
+  await firstAuth;
+  // Keep observing auth changes for the lifetime of this game page.
+  window.addEventListener("pagehide", () => {
+    if (stopActive) stopActive();
+    unsubscribe();
+  }, { once: true });
 }
