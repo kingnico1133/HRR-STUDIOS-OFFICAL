@@ -20,6 +20,28 @@ const parseSave = () => {
   try { return JSON.parse(localGet("vb_save") || "null"); }
   catch (_) { return null; }
 };
+function preserveLocalSave(label) {
+  const save = parseSave();
+  const highScore = Number.parseInt(localGet("vb_hs") || "0", 10) || 0;
+  const achievements = (() => {
+    try {
+      const value = JSON.parse(localGet("vb_ach") || "[]");
+      return Array.isArray(value) ? value : [];
+    } catch (_) { return []; }
+  })();
+  if (!save && highScore <= 0 && !achievements.length) return false;
+  const snapshot = {
+    savedAt: Date.now(),
+    save,
+    highScore,
+    achievements,
+    updatedAt: localGet("vb_save_updated_at") || null
+  };
+  const baseKey = label === "guest" ? "vb_guest_backup" : "vb_account_backup_" + label;
+  const key = localGet(baseKey) ? baseKey + "_" + snapshot.savedAt : baseKey;
+  localSet(key, JSON.stringify(snapshot));
+  return true;
+}
 const defaults = () => ({
   kills: 0, bosses: 0, wins: 0, deathless: 0, bestWave: 0,
   bank: 0, owned: [], sel: "vanguard", forge: {},
@@ -138,8 +160,10 @@ export async function prepareGameSync() {
         const localHasProgress = !!localSave || Number(localGet("vb_hs") || "0") > 0;
 
         if (localUid && localUid !== uid) {
-          if (snapshot.exists()) applyCloud(snapshot.data(), uid);
-          else {
+          preserveLocalSave(localUid);
+          if (snapshot.exists()) {
+            applyCloud(snapshot.data(), uid);
+          } else {
             ["vb_save","vb_hs","vb_ach","vb_lb","vb_save_updated_at","vb_reset_pending"].forEach(localRemove);
             localSet("vb_account_uid", uid);
           }
@@ -155,6 +179,10 @@ export async function prepareGameSync() {
             await setDoc(saveRef, cloudPayload());
             localSet("vb_account_uid", uid);
           } else {
+            if (!localUid && localHasProgress) {
+              preserveLocalSave("guest");
+              announce("cloud-kept-guest-backup");
+            }
             applyCloud(cloud, uid);
           }
         } else {
