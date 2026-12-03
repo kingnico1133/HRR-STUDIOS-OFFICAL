@@ -28,10 +28,10 @@ button{font:inherit}.primary,.google,.secondary{width:100%;min-height:44px;margi
 <main>
   <div class="eyebrow">HRR STUDIOS / PLAYER IDENTITY</div>
   <h1>Your HRR account.</h1>
-  <p class="intro">One account for HRR Studios and VOID BREACH. Keep your unlocked ships, permanent upgrades, and records connected to your player profile.</p>
+  <p class="intro">HRR accounts are intended for players age 13 or older. Keep your unlocked ships, permanent upgrades, and records connected to your player profile. VOID BREACH guest gameplay may be available without an account.</p>
   <div id="status" class="status" role="status" aria-live="polite"></div>
   <section id="authPanel" class="panel">
-    <div class="tabs"><button class="tab active" id="loginTab" type="button">SIGN IN</button><button class="tab" id="registerTab" type="button" disabled aria-disabled="true" title="New registrations are temporarily paused">REGISTRATION PAUSED</button></div>
+    <div class="tabs"><button class="tab active" id="loginTab" type="button">SIGN IN</button><button class="tab" id="registerTab" type="button" disabled aria-disabled="true" title="New registrations are temporarily paused">REGISTRATION PAUSED · 13+</button></div>
     <form id="loginForm">
       <label for="loginEmail">Email address</label><input id="loginEmail" type="email" autocomplete="email" required>
       <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" required>
@@ -51,7 +51,7 @@ button{font:inherit}.primary,.google,.secondary{width:100%;min-height:44px;margi
       <label for="claimUsername">Choose your unique HRR username</label><input id="claimUsername" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required>
       <button class="primary" type="submit">SAVE USERNAME</button>
     </form>
-    <p class="hint">New account registration is temporarily paused while HRR completes its age-appropriate privacy and parental-consent safeguards. Existing users can still sign in and manage or delete their accounts.</p>
+    <p class="hint">HRR account registration is intended for players age 13 or older. New registrations remain paused while the age-screening process and privacy safeguards are reviewed. Do not attempt to register if you are under 13. Existing users can still sign in and manage or delete their accounts.</p>
     <div class="privacy"><strong>Your privacy matters.</strong><br>Your email address is used for sign-in, verification, and account recovery. It is never displayed publicly or shared with other players; authorized HRR account administrators may access it when needed to manage the service. Your password is securely handled by Firebase Authentication and cannot be viewed by HRR staff. Only your username and information you choose to make public will appear on your player profile. Read the <a href="privacy.html">privacy information</a>.</div>
   </section>
   <section id="signedInPanel" class="account-card hidden">
