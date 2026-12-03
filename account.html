@@ -44,6 +44,8 @@ button{font:inherit}.primary,.google,.secondary{width:100%;min-height:44px;margi
       <p class="hint">3–16 characters. Letters, numbers, and underscores only.</p>
       <label for="newEmail">Email address</label><input id="newEmail" type="email" autocomplete="email" required>
       <label for="newPassword">Password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="8" required>
+      <label style="display:flex;align-items:flex-start;gap:10px;font-weight:500;line-height:1.55"><input id="age13Confirm" type="checkbox" required style="width:17px;height:17px;flex:0 0 17px;margin:1px 0 0"> I confirm that I am at least 13 years old and that the information I provide is accurate.</label>
+      <p class="hint">HRR accounts are intended for people age 13 or older. This is an age self-attestation, not identity or age verification. Do not register if you are under 13.</p>
       <button class="primary" type="submit">CREATE HRR ACCOUNT</button>
       <button class="google hidden" id="googleRegister" type="button"><span>G</span> Sign up with Google</button>
     </form>
@@ -169,6 +171,7 @@ $("loginForm").addEventListener("submit",async event=>{
 });
 $("registerForm").addEventListener("submit",async event=>{
   event.preventDefault();clearMessage();
+  if(!$("age13Confirm").checked){say("Please confirm that you are at least 13 years old.");return;}
   try{
     const credential=await createEmailAccount($("newEmail").value,$("newPassword").value);
     currentUser=credential.user;
