@@ -24,71 +24,87 @@ section{padding:22px 0;border-top:1px solid var(--line)}h2{font-size:21px;letter
 <main>
 <div class="eyebrow">HRR STUDIOS / PRIVACY</div>
 <h1>Privacy matters.</h1>
-<p class="lead">This draft explains the information HRR Studios may process through its website, HRR accounts, and VOID BREACH. VOID BREACH guest gameplay may be available to players of all ages. HRR account registration is intended for people age 13 or older. New account registration remains paused while age-screening, privacy safeguards, and the legally responsible operator's review are completed.</p>
-<p class="lead"><strong>Effective Date:</strong> Upon publication &nbsp;|&nbsp; <strong>Last Updated:</strong> December 1, 2026</p>
-<div class="notice"><strong>DRAFT — NOT APPROVED FOR PUBLICATION.</strong> This draft must be reviewed by designated HRR Studios management and the person or organization legally responsible for the service, then checked against the actual live Firebase configuration, applicable laws, and service-provider terms before publication. New account registrations are currently paused while the 13+ account age-screening and privacy safeguards are reviewed.</div>
+<p class="lead">This is a planning draft for the HRR Studios website and VOID BREACH. The intended website audience is age 13 or older. The planned account system uses a username and password without asking players for an email address. VOID BREACH guest progress is intended to stay in the player's browser; signed-in account progress is intended to sync through Firebase. New account registration remains paused.</p>
+<p class="lead"><strong>Effective Date:</strong> Not yet effective &nbsp;|&nbsp; <strong>Last Updated:</strong> December 2, 2026</p>
+<div class="notice"><strong>DRAFT — NOT APPROVED FOR PUBLICATION.</strong> This draft describes the intended design, not necessarily the website's current behavior. The current account code still uses Firebase email/password and Google sign-in. A secure username-only authentication system has not been implemented. The leaderboard has not been implemented. Do not publish this policy or reopen registration until the actual code, Firebase configuration, security rules, provider practices, age-screening, deletion process, and operator details have been reviewed and made consistent with it.</div>
 
 <section>
 <h2>1. Who operates this service</h2>
-<p>HRR Studios is the public-facing studio name for the HRR Studios website and VOID BREACH browser game. The legally responsible person or organization operating the service must still be identified and confirm the operator contact details before this policy is approved. Privacy questions can be sent to <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a>. The person or organization legally responsible for operating HRR Studios must confirm and provide the operator name, mailing address, and any required telephone contact before this policy is approved. Do not publish a private home address unless the legally responsible operator and their parent or guardian have reviewed that decision and confirmed it is appropriate. HRR Studios management may handle day-to-day site administration, but this wording does not replace or change the identity of the legally responsible operator.</p>
+<p>HRR Studios is the public-facing studio name for the HRR Studios website and VOID BREACH browser game. The legally responsible person or organization operating the service must be identified and confirm the operator contact details before this policy is approved. Privacy questions may be sent to <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a>. Before publication, the legally responsible operator must confirm the operator name, mailing address, and any telephone contact required by applicable law. Do not publish a private home address unless the responsible adult has reviewed that decision and confirmed it is appropriate. HRR Studios management may handle day-to-day site administration, but this wording does not establish a separate legal entity or replace the legally responsible operator.</p>
 </section>
+
 <section>
 <h2>2. Information that may be processed</h2>
 <ul>
-<li><strong>Account information:</strong> if an account is used, Firebase Authentication processes the sign-in email address, Firebase user identifier, sign-in provider, account status, and related authentication records. HRR's Firestore profile is designed to store the player's chosen username and username lookup key, not their email address.</li>
-<li><strong>Password credentials:</strong> for email/password accounts, Firebase Authentication handles password credentials. HRR's website code should not store readable passwords in Firestore or in HRR-managed databases.</li>
-<li><strong>Google sign-in:</strong> if a player chooses Google sign-in, Google and Firebase may process account information needed to authenticate the player, such as the Google account identifier and email address, under their own terms and privacy notices.</li>
-<li><strong>Player profile:</strong> the unique HRR username and its normalized lookup key.</li>
-<li><strong>VOID BREACH cloud save:</strong> game progress and settings such as records, unlocks, upgrades, selected items, and achievements when cloud sync is used.</li>
-<li><strong>Ratings:</strong> a like/dislike choice and up to three selected feedback reasons. Rating records are stored in Firestore and include an authentication user ID as the document identifier. The proposed rules restrict rating reads to signed-in, non-anonymous HRR accounts; this access restriction must be tested before launch.</li>
-<li><strong>Local game data and browser storage:</strong> the browser may store game progress locally using local storage, independently of an HRR account. Firebase Authentication and other service components may also use browser storage or similar technologies to maintain sessions and provide security.</li>
-<li><strong>Technical information:</strong> Google, Firebase, GitHub Pages, and their infrastructure may process technical information such as IP address, browser/device details, security events, and service logs under their own terms.</li>
+<li><strong>Username:</strong> the username chosen for an HRR account. Usernames are intended to be visible publicly on future leaderboards. Players should not use real names, email addresses, phone numbers, school names, or other identifying information as usernames.</li>
+<li><strong>Account identifier:</strong> a unique identifier used by the authentication and database services to associate an account with its profile and saved game data.</li>
+<li><strong>Password credentials:</strong> a password used to sign in. The intended design requires a secure authentication provider or server to process password credentials. HRR must not store readable passwords in Firestore, browser storage, or an ordinary HRR database.</li>
+<li><strong>VOID BREACH account save:</strong> game progress and settings such as records, unlocks, upgrades, selected items, and achievements when a signed-in account uses cloud sync.</li>
+<li><strong>Guest game data:</strong> guest progress is intended to be stored locally in the player's browser, not in an HRR cloud account. Clearing browser data or changing devices may remove access to that guest progress.</li>
+<li><strong>Ratings:</strong> a like/dislike choice and any feedback reasons a player selects. Individual voting records may be stored to prevent duplicate votes and operate the rating feature. Only combined like/dislike totals and aggregate results are intended to be displayed publicly.</li>
+<li><strong>Technical information:</strong> website hosting, authentication, database, and security providers may process technical information such as IP addresses, browser/device details, security events, and service logs under their own terms.</li>
+<li><strong>No email requested for planned accounts:</strong> the intended username-only registration form will not ask players to provide an email address. This does not mean service providers collect no technical information, or that the current email-based account implementation has already been replaced.</li>
 </ul>
 </section>
+
 <section>
 <h2>3. Why information is used</h2>
-<p>Information may be used to authenticate account holders, reserve usernames, send email verification and password-reset messages, synchronize a player's game progress, save requested ratings, protect the service, troubleshoot errors, and operate HRR Studios. Email addresses are used by Firebase Authentication for email/password accounts and are not intended to appear on public player profiles.</p>
+<p>Information may be used to create and authenticate accounts, reserve unique usernames, associate accounts with cloud saves, display leaderboard usernames and scores, calculate aggregate community ratings, prevent abuse and duplicate voting, protect the service, troubleshoot errors, and operate HRR Studios. The planned username-only account flow is not intended to request an email address. If the authentication design or information collected changes, this policy must be updated before the change is made available to players.</p>
 </section>
+
 <section>
-<h2>4. Service providers and sharing</h2>
-<p>HRR's planned account architecture uses Firebase Authentication for email/password and optional Google sign-in, and Cloud Firestore for player profiles, ratings, and VOID BREACH cloud saves. The website is hosted through GitHub Pages. These providers may process information to provide their services, secure their systems, and meet their legal obligations. Their own privacy notices and terms also apply: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>, <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Firebase Privacy and Security</a>, <a href="https://firebase.google.com/terms/" target="_blank" rel="noopener noreferrer">Firebase Terms</a>, and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a>. HRR does not sell account email addresses.</p>
+<h2>4. Public leaderboards and ratings</h2>
+<p>When leaderboards are introduced, a player's chosen username and the score or game statistics selected for the leaderboard may be visible to anyone visiting the website. Passwords, authentication secrets, account identifiers, and private cloud-save documents must never be displayed on leaderboards. Players should choose a username that does not identify them personally.</p>
+<p>Individual likes/dislikes and any associated account identifiers are intended to remain private within the rating system. Only aggregate totals, such as the total number of likes and dislikes, are intended to be shown publicly. This access design must be enforced by Firestore security rules and tested; hiding individual records in the page interface alone is not sufficient.</p>
 </section>
+
 <section>
-<h2>5. Cookies, local storage, and similar technologies</h2>
-<p>The game uses browser local storage for locally saved game progress. Firebase Authentication and related services may use browser storage or similar technologies for sign-in persistence, security, and service operation. Google/Firebase and GitHub may also process technical information and server logs as part of providing and protecting their services. HRR does not currently intend to use advertising cookies or third-party advertising trackers. This description must be checked against the final live site and provider settings before publication; browser storage is not the same thing as a cookie.</p>
+<h2>5. Service providers and sharing</h2>
+<p>The planned service uses Firebase Authentication and Cloud Firestore for account authentication, profiles, ratings, and signed-in VOID BREACH cloud saves. The website is hosted through GitHub Pages. A username-only password system may require a trusted server or authentication service capable of issuing secure authentication tokens; it cannot safely be implemented by putting privileged credentials or password-handling secrets in public website JavaScript. The final provider list and each provider's role must be confirmed before publication. Providers may process information to provide their services, secure their systems, and meet legal obligations. Relevant provider information includes the <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>, <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noopener noreferrer">Firebase Privacy and Security</a>, <a href="https://firebase.google.com/terms/" target="_blank" rel="noopener noreferrer">Firebase Terms</a>, and <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener noreferrer">GitHub Privacy Statement</a>.</p>
 </section>
+
 <section>
-<h2>6. Children and family privacy</h2>
-<p>VOID BREACH guest gameplay may be available to players of all ages. HRR account registration is intended only for people age 13 or older. HRR must not knowingly allow children under 13 to create HRR accounts or provide account information. A 13+ label by itself does not establish a reliable age-screening process or automatically remove COPPA obligations. Whether COPPA applies depends on factors including whether a service is directed to children under 13 and whether the operator has actual knowledge that it is collecting personal information from a child under 13. Persistent identifiers and account details can qualify as personal information.</p>
-<p><strong>New account registration is paused.</strong> Before registration can reopen, the legally responsible operator must review and approve an age-screening process appropriate for a general-audience 13+ account service, verify that the service is not directed to children under 13, review actual data collection and provider settings, and determine whether COPPA or other child-privacy obligations apply. HRR must not rely on an age label alone or knowingly collect account information from children under 13. This draft does not claim that age screening or legal compliance has already been completed, and it does not claim that provider technical logs are never collected when someone visits the website.</p>
-<p>A parent or guardian may contact <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a> with questions or to request access to or deletion of information associated with a child. HRR must establish a reliable way to verify parental authority before acting on such requests, under oversight from the person or organization legally responsible for the service.</p>
+<h2>6. Cookies, local storage, and similar technologies</h2>
+<p>VOID BREACH guest progress is intended to use browser local storage. Firebase Authentication and related services may use browser storage or similar technologies for sign-in persistence, security, and service operation. Hosting and service providers may also process technical information and server logs. HRR does not currently intend to use advertising cookies or third-party advertising trackers, but this must be checked against the final live site and provider settings. Browser local storage is not the same thing as a cookie.</p>
 </section>
+
 <section>
-<h2>7. Retention and deletion</h2>
-<p>Account information held by Firebase Authentication, username records, player profiles, ratings, and cloud saves may remain while an account is active. The account page includes a deletion feature intended to delete the Firebase account and associated HRR profile, username reservation, cloud save, and rating. The deletion workflow and any data retained by providers or backups must be verified before registration is reopened. Local game saves stored in a browser are separate and may remain on that device after an HRR account is deleted; they can be cleared from that browser separately.</p>
-<p>Before publication, HRR must confirm the retention periods for service logs, backups, support requests, and any records that must be retained by law.</p>
+<h2>7. Age requirements and children's privacy</h2>
+<p>The intended audience for the website and HRR accounts is age 13 or older. A 13+ label or a date-of-birth field by itself does not establish reliable age assurance or automatically remove children's privacy obligations. Whether COPPA applies depends on factors including whether the service is directed to children under 13 and whether the operator has actual knowledge that it is collecting personal information from a child under 13. Persistent identifiers and account details can qualify as personal information.</p>
+<p><strong>New account registration is paused.</strong> Before registration can reopen, the legally responsible operator must review the audience and content, choose and approve an appropriate age-screening approach, assess actual data collection and provider settings, and determine whether COPPA or other child-privacy laws apply. HRR must not knowingly permit children under 13 to create accounts where prohibited. This draft does not claim that age screening or legal compliance has already been completed. If the service is directed to children under 13 or the operator has actual knowledge of collecting their personal information, additional requirements may apply.</p>
 </section>
+
 <section>
-<h2>8. Your privacy choices</h2>
-<p>Once the new account system is implemented, signed-in users are intended to be able to request deletion from the HRR account page. Users and parents or guardians may also contact <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a> for access, correction, or deletion requests. HRR may need to verify the identity or authority of the requester before acting. Applicable laws may provide additional rights.</p>
+<h2>8. Retention and deletion</h2>
+<p>Account identifiers, usernames, account profiles, rating records, and cloud saves may be retained while an account is active and for a limited period afterward where needed for security, dispute handling, backups, or legal obligations. Before publication, HRR must set and disclose actual retention periods and confirm how deletion works across the authentication provider, username reservation, profile, rating, cloud save, backups, and relevant service providers.</p>
+<p>Deleting an account may not automatically remove guest progress saved separately in a player's browser. Players can clear local browser data using their browser settings. HRR must not promise complete deletion until the full deletion workflow and provider retention behavior have been verified.</p>
 </section>
+
 <section>
-<h2>9. Security and incident response</h2>
-<p>HRR intends to use Firebase Authentication and Firestore security rules to limit access to account profiles and cloud saves. Firebase Authentication handles passwords; HRR should not store readable passwords in Firestore or in HRR-managed databases. No internet service can promise perfect security. The final authentication, security-rule, parental-consent, and account-deletion behavior must be implemented and checked before account features are made available to new players. Players should protect their sign-in credentials and avoid sharing them. If a security incident affects personal information, the legally responsible operator must investigate, take appropriate steps to reduce harm, and provide notices when required by applicable law.</p>
+<h2>9. Your privacy choices</h2>
+<p>HRR intends to provide a way for account holders to request access to or deletion of account information. The exact process and any identity-verification steps must be confirmed before accounts reopen. Privacy questions and requests may be sent to <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a>. HRR may need to verify that a request is genuine and that the requester is authorized to make it. Applicable laws may provide additional rights.</p>
 </section>
+
 <section>
-<h2>10. Data location and international processing</h2>
-<p>The HRR Cloud Firestore database is configured in the <strong>nam5</strong> United States multi-region. This describes the configured Firestore database location only; it does not mean every provider service, technical log, support record, or backup is necessarily stored only there. Google/Firebase and GitHub may process information in other locations as described in their own terms and privacy materials. Where a law requires a specific transfer mechanism or additional safeguards for international transfers, HRR and the legally responsible operator must ensure those requirements are met before the relevant processing occurs. Visiting or using the site is not presented as a substitute for any legally required transfer safeguard or consent.</p>
+<h2>10. Security and incident response</h2>
+<p>HRR intends to use secure authentication, access-controlled database rules, and reasonable safeguards to protect account information. Passwords must be handled by a trusted authentication system using appropriate password protection; they must never be stored as readable text or exposed to other players. Cloud-save documents must be accessible only to the account owner and authorized service processes. No internet service can promise perfect security. The final authentication flow, security rules, account recovery, age safeguards, and deletion behavior must be implemented and tested before account features are made available. The legally responsible operator must investigate security incidents and provide notices when required by applicable law.</p>
 </section>
+
 <section>
-<h2>11. Regional privacy rights</h2>
+<h2>11. Data location and international processing</h2>
+<p>The HRR Cloud Firestore database is configured in the <strong>nam5</strong> United States multi-region. This describes the configured Firestore database location only; it does not mean every provider service, technical log, support record, or backup is necessarily stored only there. Google/Firebase and GitHub may process information in other locations as described in their own terms and privacy materials. Any legally required safeguards for international processing must be reviewed by the legally responsible operator.</p>
+</section>
+
+<section>
+<h2>12. Regional privacy rights</h2>
 <p>Depending on where you live and whether the relevant law applies to HRR Studios, you may have additional privacy rights. California residents may have rights under the California Consumer Privacy Act, as amended by the California Privacy Rights Act, if HRR is subject to those laws. Contact <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a> to ask about a privacy request. HRR will verify requests and respond as required by applicable law. This statement does not mean every privacy right applies to every visitor or that HRR is necessarily covered by every state privacy law.</p>
 </section>
+
 <section>
-<h2>12. Changes and contact</h2>
-<p>This policy may be updated as HRR features and legal requirements change. The approved version should show its effective date and the date of its latest update. Questions or privacy requests: <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a>.</p>
+<h2>13. Changes and contact</h2>
+<p>This policy may be updated as HRR features, providers, and legal requirements change. An approved version must show its effective date and latest update date. Questions or privacy requests: <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a>.</p>
 </section>
 </main>
-<footer>HRR STUDIOS · Privacy draft for review · Not yet an approved public policy</footer>
+<footer>HRR STUDIOS · Privacy planning draft · Not yet approved for publication</footer>
 </body>
 </html>
