@@ -11,7 +11,7 @@ document.documentElement.dataset.hrrMotion=settings.motion;
 let audioReady=false,ctx=null;
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(settings))}catch(e){}}
 function tone(freq=620,duration=.045,volume=.025){if(!settings.sound||!audioReady)return;try{ctx=ctx||new(window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=freq;g.gain.setValueAtTime(volume,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+duration);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+duration)}catch(e){}}
-function enableAudio(){audioReady=true;if(settings.sound)tone(520,.035,.012);window.removeEventListener("pointerdown",enableAudio);window.removeEventListener("keydown",enableAudio)}
+function enableAudio(){audioReady=true;window.removeEventListener("pointerdown",enableAudio);window.removeEventListener("keydown",enableAudio)}
 window.addEventListener("pointerdown",enableAudio,{once:true});window.addEventListener("keydown",enableAudio,{once:true});
 const loader=document.createElement("div");loader.className="hrr-loader";loader.setAttribute("aria-label","Loading HRR Studios");loader.innerHTML='<div class="hrr-loader-inner"><div class="hrr-loader-mark">H.</div><div class="hrr-loader-name">HRR STUDIOS</div><div class="hrr-loader-line"></div></div>';document.body.appendChild(loader);
 function dismissLoader(){loader.classList.add("done");window.setTimeout(()=>loader.remove(),550)}
