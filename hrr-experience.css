@@ -70,3 +70,9 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--hrr-blue-bright)!im
 @keyframes hrr-loader-scan{from{transform:translateX(-110%)}to{transform:translateX(240%)}}
 @media(max-width:700px){.hrr-gallery-head{display:block}.hrr-gallery-intro{margin-top:14px}.hrr-gallery-grid{grid-template-columns:1fr}.hrr-project-card{min-height:220px}.hrr-settings-trigger{right:14px;bottom:14px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}.hrr-reveal{opacity:1;transform:none}}
+
+.updates a{color:var(--hrr-blue-bright)!important}
+.rate-btn,.submit{background:linear-gradient(135deg,#1267a8,#168bd8)!important;border-color:#329fe9!important}
+.rate-btn:hover,.submit:hover{background:linear-gradient(135deg,#167bc5,#32a9f5)!important}
+.vote.selected,.chip.selected{border-color:#4bb5ff!important;background:rgba(24,115,181,.28)!important}
+.meter span{background:linear-gradient(90deg,#1476bb,#69c4ff)!important}
