@@ -129,3 +129,9 @@ body:before{position:fixed!important;inset:0!important;z-index:-1!important;poin
 @keyframes hrr-panel-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 @media(max-width:700px){.hrr-orb{filter:blur(55px);opacity:.1}.hrr-pointer-glow{display:none}.hrr-reveal{filter:none;transform:translateY(18px)}}
 @media(prefers-reduced-motion:reduce){.hrr-orb,.hrr-loader-mark,.hrr-loader-mark:after{animation:none!important}.hrr-pointer-glow{display:none}.hrr-reveal{opacity:1;transform:none;filter:none;transition:none}.button,.btn,.primary{transform:none!important}}
+
+
+/* Accessibility and small-screen refinements */
+:focus-visible{scroll-margin-block:110px}
+@media(max-width:650px){.hrr-settings-panel{right:12px;bottom:72px;width:min(340px,calc(100vw - 24px));max-height:min(72vh,560px);overflow-y:auto}.hrr-settings-trigger{width:44px;height:44px}}
+@media(hover:none),(pointer:coarse){.hrr-project-card:hover{transform:none;box-shadow:none}.button:hover,.btn:hover{transform:none}}
