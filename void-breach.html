@@ -67,7 +67,52 @@ header{background:rgba(12,11,11,.96);backdrop-filter:none;border-color:#383030}
 .rate-row{border-color:#383030}
 .rating{background:#151212;border-color:#49373a}
 @media(prefers-reduced-motion:reduce){.cover,.symbol,.stage iframe{transition:none!important}}
-</style></head><body id="top">
+
+/* HRR premium blue identity for the full VOID BREACH page */
+:root{--red:#269ce8!important;--red2:#63c2ff!important;--line:rgba(116,187,235,.18)!important}
+body{background:radial-gradient(ellipse at 72% 4%,rgba(23,117,183,.2),transparent 38rem),radial-gradient(ellipse at 12% 80%,rgba(13,71,122,.12),transparent 32rem),#070b11!important;color:#eef7ff!important}
+header{background:rgba(6,12,19,.84)!important;border-color:rgba(124,190,232,.14)!important}
+.mark{border-color:rgba(92,185,246,.65)!important;color:#e5f5ff!important;border-radius:8px!important;font-family:inherit!important;font-weight:700}
+.brand small,.links a{color:#9aafc2!important}.links a:hover{color:#fff!important}
+.hero{border-color:rgba(124,190,232,.16)!important}
+.eyebrow,.signal{color:#73c9ff!important}
+.hero h1 em{font-family:inherit!important;font-style:normal!important;font-weight:480!important;color:#68c3ff!important}
+.hero p,.meta,.status,.hint,.art-note{color:#9aafc2!important}
+.hero-art{border-color:rgba(94,177,233,.28)!important;background:radial-gradient(circle,rgba(27,129,198,.23),transparent 60%),#091522!important}
+.orbit,.orbit:before,.orbit:after{border-color:rgba(89,181,243,.45)!important}.orbit{border-right-color:transparent!important}.orbit:before{border-left-color:transparent!important}
+.core{border-color:#4daeea!important;background:#0c2639!important;box-shadow:0 0 35px #167fbd55!important}
+.shell,.rating{border-color:rgba(100,179,233,.3)!important;background:#050d16!important;box-shadow:0 25px 75px rgba(0,0,0,.48),0 0 60px rgba(21,117,184,.1)!important}
+.bar,.underbar{background:#0d1925!important;border-color:rgba(100,179,233,.2)!important;color:#9cb4c9!important}
+.dot{background:#48b7ff!important;box-shadow:0 0 10px #48b7ff!important}
+.cover{background:radial-gradient(ellipse at center,rgba(17,104,163,.23),transparent 48%),#050b12!important}
+.cover:before{opacity:.08!important}
+.symbol{border-color:#4caeea!important;border-right-color:transparent!important;box-shadow:0 0 32px #168bd833!important}
+.symbol:before{border-color:rgba(83,178,238,.52)!important;border-left-color:transparent!important}
+.symbol span{background:#0d2a40!important;border-color:#5abaf2!important;box-shadow:0 0 26px #168bd855!important}
+.radar-grid{background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px)!important}
+.radar-sweep{background:conic-gradient(from 0deg,transparent 0 78%,rgba(44,154,222,.04) 83%,rgba(69,178,244,.3) 100%)!important}
+.radar-ring{border-color:rgba(83,178,238,.45)!important}
+.ship-mark{border-color:#67c4ff!important}
+.launch-btn,.rate-btn,.submit{background:linear-gradient(110deg,#1267a8,#168bd8)!important;border-color:#329fe9!important;color:white!important}
+.launch-btn:hover,.rate-btn:hover,.submit:hover{background:linear-gradient(110deg,#167bc5,#32a9f5)!important}
+.btn{border-color:rgba(117,190,236,.38)!important;border-radius:999px!important;color:#eaf6ff!important}
+.btn.primary{background:linear-gradient(110deg,#1267a8,#168bd8)!important;border-color:#329fe9!important}
+.btn:hover{border-color:#70caff!important;background-color:rgba(31,126,198,.17)!important}
+.rate-row,.community,footer{border-color:rgba(124,190,232,.16)!important}
+.rate-row p,.sub,.question,.community-head,.stat,.empty{color:#9aafc2!important}
+.vote,.chip{border-color:rgba(124,190,232,.23)!important;background:#0c1722!important;color:#bfd1df!important}
+.vote.selected,.chip.selected{border-color:#4bb5ff!important;background:rgba(24,115,181,.28)!important;color:#fff!important}
+.meter{background:#1b2b39!important}.meter span{background:linear-gradient(90deg,#1476bb,#69c4ff)!important}
+.rating{background:linear-gradient(145deg,#0d1d2b,#080e16)!important}
+.feedback-status{color:#80caff!important}
+.foot,.copyright{color:#849bad!important}.foot a:hover{color:#fff!important}
+#mobile-fullscreen{border-color:rgba(100,190,245,.6)!important;background:rgba(5,18,29,.8)!important}
+#mobile-fullscreen:active{background:#125b8e!important}
+@media(prefers-reduced-motion:reduce){.orbit,.radar-sweep{animation:none!important}}
+
+</style><link rel="stylesheet" href="hrr-experience.css">
+<link rel="stylesheet" href="hrr-premium.css">
+</head><body id="top">
 <header><div class="wrap nav"><a class="brand" href="index.html"><span class="mark">H.</span><span><b>HRR STUDIOS</b><small>INDEPENDENT GAME DEVELOPMENT</small></span></a><nav class="links"><a href="index.html">Studio</a><a href="games.html">Games</a><a href="#play">Play</a><a href="#rate">Rate game</a></nav></div></header>
 <main>
 <section class="wrap hero"><div><div class="eyebrow">HRR STUDIOS / FULL GAME</div><h1>VOID<br><em>BREACH.</em></h1><p>Outnumbered. Outgunned. Still in the fight. Survive the waves, build your ship, and find out how long you can last.</p><div class="actions"><a class="btn primary" href="#play">PLAY THE GAME ↓</a><a class="btn" href="games.html">ALL GAMES ↗</a></div></div><div class="hero-art" aria-hidden="true"><div class="orbit"></div><div class="core">VB</div><span class="art-note">SIGNAL / 001</span></div></section>
@@ -129,4 +174,6 @@ authMod.onAuthStateChanged(auth,async function(user){currentUser=user;if(user){t
 await authMod.signInAnonymously(auth);
 }catch(e){console.error('[HRR ratings]',e);say('Ratings are temporarily unavailable.');}
 })();
-</script></body></html>
+</script><script src="hrr-experience.js" defer></script>
+<script src="hrr-premium.js" defer></script>
+</body></html>
