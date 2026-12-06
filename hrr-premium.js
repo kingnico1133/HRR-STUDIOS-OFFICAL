@@ -15,10 +15,13 @@ if(gameWindow&&(introMode==="every"||(introMode==="first"&&firstVisit))){
  intro.addEventListener("click",finish,{once:true});
 }
 if(fine&&!reduced){
- const cursor=document.createElement("div");cursor.className="hrr-cursor";cursor.innerHTML='<div class="hrr-cursor-dot"></div><div class="hrr-cursor-ring"></div>';document.body.appendChild(cursor);
- window.addEventListener("pointermove",e=>{cursor.style.transform="translate3d("+e.clientX+"px,"+e.clientY+"px,0)"},{passive:true});
- const hover=e=>{const target=e.target.closest("a,button,[role=button],.hrr-project-card");cursor.classList.toggle("is-hover",!!target)};
+ const cursor=document.createElement("div");cursor.className="hrr-cursor";cursor.innerHTML='<div class="hrr-cursor-aura"></div><div class="hrr-cursor-ring"></div><div class="hrr-cursor-dot"></div><span class="hrr-cursor-label" aria-hidden="true"></span>';document.body.appendChild(cursor);
+ let tx=innerWidth/2,ty=innerHeight/2,x=tx,y=ty,raf=0;
+ const render=()=>{x+=(tx-x)*.19;y+=(ty-y)*.19;cursor.style.transform="translate3d("+x+"px,"+y+"px,0)";if(Math.abs(tx-x)+Math.abs(ty-y)>.08)raf=requestAnimationFrame(render);else raf=0};
+ window.addEventListener("pointermove",e=>{tx=e.clientX;ty=e.clientY;if(!raf)raf=requestAnimationFrame(render)},{passive:true});
+ const hover=e=>{const target=e.target.closest("a,button,[role=button],.hrr-project-card");cursor.classList.toggle("is-hover",!!target);cursor.classList.toggle("is-pressable",!!target&&target.matches("a,button,[role=button]"));const label=cursor.querySelector(".hrr-cursor-label");label.textContent=target?(target.matches(".hrr-project-card")?"EXPLORE":target.matches("a,button,[role=button]")?"OPEN":""):""};
  document.addEventListener("pointerover",hover,{passive:true});document.addEventListener("pointerout",hover,{passive:true});
+ document.addEventListener("pointerdown",()=>cursor.classList.add("is-down"),{passive:true});document.addEventListener("pointerup",()=>cursor.classList.remove("is-down"),{passive:true});
  document.querySelectorAll(".button,.hrr-card-link,.brand,.nav-links a,.hrr-settings-trigger").forEach(el=>{
   el.addEventListener("pointermove",e=>{const r=el.getBoundingClientRect(),dx=(e.clientX-r.left-r.width/2)/r.width,dy=(e.clientY-r.top-r.height/2)/r.height;el.style.setProperty("--hrr-mx",(dx*10)+"px");el.style.setProperty("--hrr-my",(dy*8)+"px")},{passive:true});
   el.addEventListener("pointerleave",()=>{el.style.setProperty("--hrr-mx","0px");el.style.setProperty("--hrr-my","0px")});
