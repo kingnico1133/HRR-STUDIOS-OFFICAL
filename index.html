@@ -3,10 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#070708">
+<meta name="theme-color" content="#070b12">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HRR Studios">
+<meta property="og:title" content="HRR Studios — Ideas into experiences.">
+<meta property="og:description" content="Original games, interactive worlds, and digital experiments. Play VOID BREACH by HRR Studios.">
+<meta property="og:url" content="https://kingnico1133.github.io/HRR-STUDIOS-OFFICAL/">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="HRR Studios — Ideas into experiences.">
+<meta name="twitter:description" content="Original games, interactive worlds, and digital experiments. Play VOID BREACH by HRR Studios.">
+<link rel="canonical" href="https://kingnico1133.github.io/HRR-STUDIOS-OFFICAL/">
 <meta name="description" content="HRR Studios makes original games and experiments. Play VOID BREACH, a browser-based arcade survival game.">
 <title>HRR Studios — Ideas into experiences.</title>
 <style>
+.skip-link{position:fixed;top:12px;left:12px;z-index:10080;padding:11px 15px;border:1px solid #69c4ff;border-radius:8px;background:#071321;color:#f2f8ff;text-decoration:none;font-size:12px;font-weight:750;transform:translateY(-160%);transition:transform .2s}
+.skip-link:focus{transform:translateY(0)}
 :root{color-scheme:dark;--bg:#070708;--panel:#101013;--panel2:#151518;--line:#282529;--ink:#eeeae8;--muted:#a19b9c;--dim:#706a6c;--red:#b52b3c;--red2:#e34b59;--max:1200px}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:80px}
@@ -147,16 +159,17 @@ body:before{display:block;z-index:0;opacity:.11;background-image:repeating-linea
 <link rel="stylesheet" href="hrr-premium.css">
 </head>
 <body id="top">
+<a class="skip-link" href="#main-content">Skip to content</a>
 <header class="header">
   <div class="container nav">
     <a class="brand" href="index.html" aria-label="HRR Studios home"><span class="brand-mark">H.</span><span class="brand-name">HRR STUDIOS<small>INDEPENDENT GAME DEVELOPMENT</small></span></a>
-    <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button>
+    <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Open menu" aria-controls="site-nav" aria-expanded="false"><span></span><span></span></button>
     <nav class="nav-links" id="site-nav" aria-label="Main navigation">
       <a href="#project">VOID BREACH</a><a href="#projects">Projects</a><a href="#about">The studio</a><a href="#updates">Updates</a><a href="games.html">All games</a><a href="mailto:hrrstudiosofficial@gmail.com">Contact</a>
     </nav>
   </div>
 </header>
-<main>
+<main id="main-content" tabindex="-1">
   <section class="container hero">
     <div class="hero-copy-wrap">
       <div class="eyebrow">HRR STUDIOS / PROJECT 001</div>
@@ -167,7 +180,7 @@ body:before{display:block;z-index:0;opacity:.11;background-image:repeating-linea
     </div>
     <div class="game-window">
       <div class="window-top"><span>VOID BREACH / LITE</span><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>PLAYABLE BUILD</span></div>
-      <iframe src="game.html?embed=1" title="Play VOID BREACH: LITE" loading="eager" allow="fullscreen; gamepad"></iframe>
+      <iframe src="game.html?embed=1" title="Playable preview of VOID BREACH Lite" loading="eager" allow="fullscreen; gamepad" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="window-bottom"><span>WASD / ARROWS TO MOVE · MOUSE TO AIM</span><a href="void-breach.html">PLAY THE FULL BUILD ↗</a></div>
     </div>
   </section>
@@ -241,7 +254,9 @@ body:before{display:block;z-index:0;opacity:.11;background-image:repeating-linea
   button.setAttribute('aria-expanded',String(open));
   button.setAttribute('aria-label',open?'Close menu':'Open menu');
  });
- nav.querySelectorAll('a').forEach(function(link){link.addEventListener('click',function(){nav.classList.remove('open');button.setAttribute('aria-expanded','false')})});
+ nav.querySelectorAll('a').forEach(function(link){link.addEventListener('click',function(){nav.classList.remove('open');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Open menu')})});
+ document.addEventListener('keydown',function(event){if(event.key==='Escape'&&nav.classList.contains('open')){nav.classList.remove('open');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Open menu');button.focus()}});
+ document.addEventListener('click',function(event){if(!nav.contains(event.target)&&!button.contains(event.target)&&nav.classList.contains('open')){nav.classList.remove('open');button.setAttribute('aria-expanded','false');button.setAttribute('aria-label','Open menu')}});
 })();
 </script>
 
