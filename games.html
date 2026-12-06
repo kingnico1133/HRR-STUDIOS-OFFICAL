@@ -3,10 +3,22 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#070708">
+<meta name="theme-color" content="#070b12">
+<meta name="color-scheme" content="dark">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="HRR Studios">
+<meta property="og:title" content="Games — HRR Studios">
+<meta property="og:description" content="Play VOID BREACH and explore playable builds from HRR Studios.">
+<meta property="og:url" content="https://kingnico1133.github.io/HRR-STUDIOS-OFFICAL/games.html">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Games — HRR Studios">
+<meta name="twitter:description" content="Play VOID BREACH and explore playable builds from HRR Studios.">
+<link rel="canonical" href="https://kingnico1133.github.io/HRR-STUDIOS-OFFICAL/games.html">
 <meta name="description" content="Playable games from HRR Studios. Play the full VOID BREACH arcade survival game.">
 <title>Games — HRR Studios</title>
 <style>
+.skip-link{position:fixed;top:12px;left:12px;z-index:10080;padding:11px 15px;border:1px solid #69c4ff;border-radius:8px;background:#071321;color:#f2f8ff;text-decoration:none;font-size:12px;font-weight:750;transform:translateY(-160%);transition:transform .2s}
+.skip-link:focus{transform:translateY(0)}
 :root{color-scheme:dark;--bg:#070708;--line:#2b2528;--ink:#eeeae8;--muted:#a19b9c;--red:#b52b3c;--max:1120px}
 *{box-sizing:border-box}html{scroll-behavior:smooth}
 body{margin:0;min-width:320px;background:radial-gradient(ellipse at 75% 5%,rgba(84,16,26,.17),transparent 34rem),var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased}
@@ -62,11 +74,12 @@ footer a{color:#8e2936}
 <link rel="stylesheet" href="hrr-premium.css">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to content</a>
 <header><div class="container nav">
   <a class="wordmark" href="index.html"><span class="mark">H.</span><span>HRR STUDIOS<small>INDEPENDENT GAME DEVELOPMENT</small></span></a>
   <a class="back" href="index.html">← Back to the studio</a>
 </div></header>
-<main class="container">
+<main class="container" id="main-content" tabindex="-1">
   <div class="label">The games</div>
   <h1>Playable builds.</h1>
   <p class="intro">Games and playable experiments from HRR Studios. VOID BREACH is the current release; this page will grow as new projects are ready to share.</p>
@@ -76,7 +89,7 @@ footer a{color:#8e2936}
     <div class="actions"><a class="button primary" href="void-breach.html">Play the full game ↗</a><a class="button" href="#play">Try the Lite preview ↓</a><a class="button" href="game.html" download>Download Lite build ↓</a></div>
     <div class="game-window" id="play">
       <div class="window-top"><span>VOID BREACH / LITE PREVIEW</span><span>HRR STUDIOS</span></div>
-      <iframe src="game.html?embed=1" title="Play VOID BREACH: LITE" loading="lazy"></iframe>
+      <iframe src="game.html?embed=1" title="Playable preview of VOID BREACH Lite" loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="caption"><span>WASD / ARROW KEYS TO MOVE · MOUSE TO AIM</span><span>CLICK THE GAME TO START</span></div>
     </div>
   </section>
