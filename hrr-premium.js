@@ -3,11 +3,11 @@
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine=window.matchMedia("(hover:hover) and (pointer:fine)").matches;
 const firstKey="hrr-premium-first-visit-v1";
-let firstVisit=false;
-try{firstVisit=!localStorage.getItem(firstKey);if(firstVisit)localStorage.setItem(firstKey,"1")}catch(e){firstVisit=true}
+let firstVisit=false, introMode="first";
+try{firstVisit=!localStorage.getItem(firstKey);if(firstVisit)localStorage.setItem(firstKey,"1");const saved=JSON.parse(localStorage.getItem("hrr-experience-v1")||"{}");if(["first","every","off"].includes(saved.intro))introMode=saved.intro}catch(e){firstVisit=true}
 const gameWindow=document.querySelector(".hero .game-window");
 if(gameWindow){
- if(firstVisit){
+ if(introMode==="every"||(introMode==="first"&&firstVisit)){
   const intro=document.createElement("div");intro.className="hrr-first-visit";intro.setAttribute("role","dialog");intro.setAttribute("aria-label","Welcome to HRR Studios");
   intro.innerHTML='<div class="hrr-intro-inner"><div class="hrr-intro-mark" aria-hidden="true">H.</div><div class="hrr-intro-kicker">A NEW KIND OF INDEPENDENT STUDIO</div><h2 class="hrr-intro-title">Welcome to HRR Studios.</h2><div class="hrr-intro-sub">Ideas into experiences.</div><div class="hrr-intro-line"></div><div class="hrr-first-visit-note">YOUR FIRST LOOK AT <span>VOID BREACH</span> IS WAITING.</div></div>';
   document.body.appendChild(intro);

@@ -1,9 +1,10 @@
 (function(){
 "use strict";
-const KEY="hrr-experience-v1",defaults={motion:"cinematic"};
+const KEY="hrr-experience-v1",defaults={motion:"cinematic",intro:"first"};
 let settings={...defaults};
 try{settings={...defaults,...JSON.parse(localStorage.getItem(KEY)||"{}")}}catch(e){}
 if(!["off","soft","cinematic"].includes(settings.motion))settings.motion=defaults.motion;
+if(!["first","every","off"].includes(settings.intro))settings.intro=defaults.intro;
 
 const root=document.documentElement;
 let audioReady=false,audio=null;
@@ -24,12 +25,13 @@ if(matchMedia("(hover:hover) and (pointer:fine)").matches&&!reduced()){
  function moveGlow(){gx+=(px-gx)*.12;gy+=(py-gy)*.12;glow.style.left=gx+"px";glow.style.top=gy+"px";requestAnimationFrame(moveGlow)}moveGlow();
 }
 const trigger=document.createElement("button");trigger.className="hrr-settings-trigger";trigger.type="button";trigger.setAttribute("aria-label","Open experience settings");trigger.setAttribute("aria-expanded","false");trigger.textContent="⚙";document.body.appendChild(trigger);
-const panel=document.createElement("section");panel.className="hrr-settings-panel";panel.hidden=true;panel.setAttribute("aria-label","Website experience settings");panel.innerHTML='<div class="hrr-settings-head"><strong>EXPERIENCE SETTINGS</strong><button class="hrr-settings-close" type="button" aria-label="Close settings">×</button></div><div class="hrr-setting"><label for="hrr-motion">Animation level</label><select id="hrr-motion"><option value="off">Off — minimal movement</option><option value="soft">Soft — subtle transitions</option><option value="cinematic">Cinematic — full experience</option></select><small>Your choice is saved on this device. Reduced-motion accessibility settings always take priority.</small></div><button class="hrr-settings-reset" type="button">Reset settings</button>';document.body.appendChild(panel);
-const motion=panel.querySelector("#hrr-motion");
-function sync(){motion.value=settings.motion;apply()}
+const panel=document.createElement("section");panel.className="hrr-settings-panel";panel.hidden=true;panel.setAttribute("aria-label","Website experience settings");panel.innerHTML='<div class="hrr-settings-head"><strong>EXPERIENCE SETTINGS</strong><button class="hrr-settings-close" type="button" aria-label="Close settings">×</button></div><div class="hrr-setting"><label for="hrr-motion">Animation level</label><select id="hrr-motion"><option value="off">Off — minimal movement</option><option value="soft">Soft — subtle transitions</option><option value="cinematic">Cinematic — full experience</option></select><small>Your choice is saved on this device. Reduced-motion accessibility settings always take priority.</small></div><div class="hrr-setting"><label for="hrr-intro-mode">HRR welcome intro</label><select id="hrr-intro-mode"><option value="first">First visit only</option><option value="every">Every time I visit</option><option value="off">Never show it</option></select><small>Controls the animated HRR logo welcome screen. VOID BREACH preview remains a first-visit feature.</small></div><button class="hrr-settings-reset" type="button">Reset settings</button>';document.body.appendChild(panel);
+const motion=panel.querySelector("#hrr-motion"),introMode=panel.querySelector("#hrr-intro-mode");
+function sync(){motion.value=settings.motion;introMode.value=settings.intro;apply()}
 function openPanel(open){panel.hidden=!open;trigger.setAttribute("aria-expanded",String(open));if(open)motion.focus()}
 trigger.addEventListener("click",()=>openPanel(panel.hidden));panel.querySelector(".hrr-settings-close").addEventListener("click",()=>openPanel(false));
 motion.addEventListener("change",()=>{settings.motion=motion.value;sync()});
+introMode.addEventListener("change",()=>{settings.intro=introMode.value;sync()});
 
 panel.querySelector(".hrr-settings-reset").addEventListener("click",()=>{settings={...defaults};sync()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden){openPanel(false);trigger.focus()}});

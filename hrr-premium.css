@@ -52,3 +52,20 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 @media(prefers-reduced-motion:reduce){.hrr-intro-mark,.hrr-intro-mark:before,.hrr-intro-mark:after,.hrr-intro-line{animation:none!important}.hrr-cursor{display:none!important}body,body a,body button{cursor:auto!important}.hrr-first-visit{transition:none}}
 
 .hrr-headline-reveal{opacity:0;transform:translateY(20px);filter:blur(5px);transition:opacity .9s var(--hrr-ease),transform .9s var(--hrr-ease),filter .9s var(--hrr-ease);transition-delay:var(--headline-delay,0ms)}.hrr-headline-reveal.is-in{opacity:1;transform:none;filter:none}@media(prefers-reduced-motion:reduce){.hrr-headline-reveal{opacity:1;transform:none;filter:none;transition:none}}
+
+
+/* Consistent electric-blue VOID BREACH presentation */
+:root{--red:#269ce8!important;--red2:#63c2ff!important}
+.hero h1 em,.eyebrow,.section-label,.label,.window-top span:last-child,.window-bottom a,.updates a,.project-meta strong,.project h2,.project-copy a{color:#69c4ff!important}
+.game-window,.project,.project-meta,.window-top,.window-bottom{border-color:rgba(83,174,239,.28)!important}
+.window-top,.window-bottom{background:linear-gradient(110deg,#0b1724,#101c29)!important;color:#a9c5dc!important}
+.window-dots i:first-child{background:#43b5ff!important}
+.hero:before{background:radial-gradient(ellipse,rgba(30,137,226,.22),transparent 68%)!important}
+.button,.button-primary,.button:hover,.button-primary:hover,.primary,.primary:hover{border-color:#329fe9!important}
+.button:hover{background:rgba(31,126,198,.17)!important}
+.button-primary,.primary{background:linear-gradient(110deg,#1267a8,#168bd8)!important;color:#fff!important;box-shadow:0 8px 28px rgba(17,121,199,.2)!important}
+.button-primary:hover,.primary:hover{background:linear-gradient(110deg,#167bc5,#32a9f5)!important}
+.project-meta{color:#8eabc4!important}
+.project-meta strong{color:#dff3ff!important}
+.game-window{box-shadow:0 30px 90px rgba(0,0,0,.56),0 0 65px rgba(29,132,213,.13)!important}
+a:focus-visible,button:focus-visible{outline-color:#69c4ff!important}
