@@ -6,18 +6,13 @@ const firstKey="hrr-premium-first-visit-v1";
 let firstVisit=false, introMode="first";
 try{firstVisit=!localStorage.getItem(firstKey);if(firstVisit)localStorage.setItem(firstKey,"1");const saved=JSON.parse(localStorage.getItem("hrr-experience-v1")||"{}");if(["first","every","off"].includes(saved.intro))introMode=saved.intro}catch(e){firstVisit=true}
 const gameWindow=document.querySelector(".hero .game-window");
-if(gameWindow){
- if(introMode==="every"||(introMode==="first"&&firstVisit)){
-  const intro=document.createElement("div");intro.className="hrr-first-visit";intro.setAttribute("role","dialog");intro.setAttribute("aria-label","Welcome to HRR Studios");
-  intro.innerHTML='<div class="hrr-intro-inner"><div class="hrr-intro-mark" aria-hidden="true">H.</div><div class="hrr-intro-kicker">A NEW KIND OF INDEPENDENT STUDIO</div><h2 class="hrr-intro-title">Welcome to HRR Studios.</h2><div class="hrr-intro-sub">Ideas into experiences.</div><div class="hrr-intro-line"></div><div class="hrr-first-visit-note">YOUR FIRST LOOK AT <span>VOID BREACH</span> IS WAITING.</div></div>';
-  document.body.appendChild(intro);
-  const finish=()=>{intro.classList.add("leaving");setTimeout(()=>intro.remove(),900)};
-  window.setTimeout(finish,reduced?900:2700);
-  intro.addEventListener("click",finish,{once:true});
- }else{
-  const frame=gameWindow.querySelector("iframe");
-  if(frame){const card=document.createElement("div");card.className="hrr-return-card";card.innerHTML='<div class="hrr-return-card-inner"><div class="hrr-return-symbol">H.</div><div class="hrr-card-kicker">HRR STUDIOS / PROJECT 001</div><h3>VOID BREACH</h3><p>Your first-look preview lives on this device. Jump into the full experience whenever you’re ready.</p><a href="void-breach.html">LAUNCH FULL GAME ↗</a></div>';frame.replaceWith(card)}
- }
+if(gameWindow&&(introMode==="every"||(introMode==="first"&&firstVisit))){
+ const intro=document.createElement("div");intro.className="hrr-first-visit";intro.setAttribute("role","dialog");intro.setAttribute("aria-label","Welcome to HRR Studios");
+ intro.innerHTML='<div class="hrr-intro-inner"><div class="hrr-intro-mark" aria-hidden="true">H.</div><div class="hrr-intro-kicker">A NEW KIND OF INDEPENDENT STUDIO</div><h2 class="hrr-intro-title">Welcome to HRR Studios.</h2><div class="hrr-intro-sub">Ideas into experiences.</div><div class="hrr-intro-line"></div><div class="hrr-first-visit-note">YOUR FIRST LOOK AT <span>VOID BREACH</span> IS WAITING.</div></div>';
+ document.body.appendChild(intro);
+ const finish=()=>{intro.classList.add("leaving");setTimeout(()=>intro.remove(),900)};
+ window.setTimeout(finish,reduced?900:2700);
+ intro.addEventListener("click",finish,{once:true});
 }
 if(fine&&!reduced){
  const cursor=document.createElement("div");cursor.className="hrr-cursor";cursor.innerHTML='<div class="hrr-cursor-dot"></div><div class="hrr-cursor-ring"></div>';document.body.appendChild(cursor);
