@@ -1821,8 +1821,8 @@ class Game{
     const ax=a.getContext('2d'),bx=b.getContext('2d');ax.imageSmoothingQuality='high';bx.imageSmoothingQuality='high';
     ax.globalCompositeOperation='copy';ax.filter=FILT?'brightness(.9) contrast(1.35)':'none';ax.drawImage(canvas,0,0,aw,ah);ax.filter='none';
     bx.globalCompositeOperation='copy';bx.drawImage(a,0,0,b.width,b.height);
-    if(!IS_TOUCH){c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';
-    c.globalAlpha=FILT?.28:.14;c.drawImage(a,0,0,cw,ch);c.globalAlpha=FILT?.12:.06;c.drawImage(b,0,0,cw,ch);c.restore();}
+    c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='lighter';
+    c.globalAlpha=FILT?.28:.14;c.drawImage(a,0,0,cw,ch);c.globalAlpha=FILT?.12:.06;c.drawImage(b,0,0,cw,ch);c.restore();
     c.save();c.setTransform(RSX,0,0,RSY,0,0);
     if(!this._np){this._np=c.createPattern(this._noise,'repeat');this._sp=c.createPattern(this._scan,'repeat');}
     c.globalAlpha=.07;c.save();c.translate(rInt(0,127),rInt(0,127));c.fillStyle=this._np;c.fillRect(-128,-128,W+128,H+128);c.restore();
@@ -2080,7 +2080,9 @@ function reloadFromStore(){
   try{unlockedAch=new Set(JSON.parse(STORE.getItem('vb_ach')||'[]'));}catch(e){}
   try{_userMuted=STORE.getItem('vb_mute')==='1';audioOn=!_userMuted;}catch(e){}
 }
+window.addEventListener('error',function(){try{if(window.parent!==window)window.parent.postMessage({type:'VB_GAME_ERROR'},location.origin);}catch(_){} });
 (async()=>{ reloadFromStore(); const G=new Game(); G.run();
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(window.parent!==window)window.parent.postMessage({type:'VB_GAME_READY'},location.origin);}catch(_){}}));
   document.addEventListener('visibilitychange',()=>{
     if(document.hidden){ if([ST.PLAY,ST.BOSS].includes(G.state)&&!G.paused){G.paused=true;GAME_HOOKS.gameplayStop();} if(AC&&AC.state==='running')AC.suspend(); }
     else if(AC&&AC.state==='suspended')AC.resume();
