@@ -75,3 +75,12 @@ body:after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opac
 .project-meta strong{color:#dff3ff!important}
 .game-window{box-shadow:0 30px 90px rgba(0,0,0,.56),0 0 65px rgba(29,132,213,.13)!important}
 a:focus-visible,button:focus-visible{outline-color:#69c4ff!important}
+
+
+/* Refined button geometry and branded page-to-page loading transition */
+.button,.btn,.primary,.launch-btn,.rate-btn,.vote,.chip,.submit,#mobile-fullscreen{border-radius:9px!important}
+.hrr-page-wipe{display:grid;place-items:center;background:radial-gradient(ellipse at center,#123b5c 0%,#071321 45%,#03070c 78%)!important}
+.hrr-page-wipe:before{content:"H.";position:absolute;left:50%;top:50%;width:58px;height:58px;display:grid;place-items:center;transform:translate(-50%,-70%);border:1px solid rgba(137,211,255,.65);border-radius:14px;color:#effaff;font:700 25px/1 -apple-system,BlinkMacSystemFont,Arial,sans-serif;letter-spacing:-.1em;box-shadow:0 0 38px rgba(55,160,226,.24),inset 0 0 20px rgba(55,160,226,.1);animation:hrr-route-pulse 1.1s ease-in-out infinite}
+.hrr-page-wipe:after{content:"HRR STUDIOS  /  LOADING";position:absolute;left:50%;top:calc(50% + 28px);transform:translateX(-50%);color:#b9ddf5;font-size:9px;font-weight:800;letter-spacing:.23em;white-space:nowrap}
+@keyframes hrr-route-pulse{0%,100%{box-shadow:0 0 24px rgba(55,160,226,.16)}50%{box-shadow:0 0 48px rgba(55,160,226,.4)}}
+@media(prefers-reduced-motion:reduce){.hrr-page-wipe:before{animation:none}}
