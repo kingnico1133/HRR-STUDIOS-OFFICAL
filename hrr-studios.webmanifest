@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "HRR Studios",
+  "short_name": "HRR Studios",
+  "description": "Official HRR Studios website.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#070708",
+  "theme_color": "#070708",
+  "icons": [
+    {
+      "src": "./assets/hrr-studios-icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
