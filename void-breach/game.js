@@ -1065,6 +1065,7 @@ class Game{
     const hit=rect=>mx>=rect.x&&mx<=rect.x+rect.w&&my>=rect.y&&my<=rect.y+rect.h;
     for(let i=0;i<4;i++){if(hit(this._qualityBtnRect(i))){saveGQ(i);(i===3?sfx.epic:sfx.upg)();return;}}
     if(IS_TOUCH){for(let i=0;i<3;i++){if(hit(this._aimSensRect(i))){TOUCH_AIM_SENS=i;try{STORE.setItem('vb_touch_aim_sens',i);}catch(e){}sfx.upg();return;}}}
+    if(hit(this._saveBackupRect())){vbOpenSaveManager();sfx.upg();return;}
     if(hit(this._resetRect())){if(this._rst>0){this._rst=0;this._resetAll();}else{this._rst=3;sfx.hit();}return;}
     if(hit(this._shakeRect())){OPT.shake=!OPT.shake;saveOpt();sfx.upg();return;}
     if(hit(this._numsRect())){OPT.nums=!OPT.nums;saveOpt();sfx.upg();return;}
@@ -1600,8 +1601,9 @@ class Game{
   _reviveMode(){return this.coins>=this._reviveCost()?'coin':null;}
   _overBtns(){const y=H/2+142,h=IS_TOUCH?44:34,w=170;return[{id:'home',x:W/2-178,y,w,h},{id:'new',x:W/2+8,y,w,h}];}
   _resetRect(){return IS_TOUCH?{x:W-204,y:H-54,w:192,h:40}:{x:W-190,y:H-42,w:176,h:28};}
+  _saveBackupRect(){return{x:12,y:H-54,w:IS_TOUCH?192:176,h:40};}
   _resetAll(){
-    STORE.clear();
+    VB_BACKUP_KEYS.forEach(k=>STORE.removeItem(k));
     Object.assign(SAVE,{kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0});
     HS=0;leaderboard=[];unlockedAch=new Set();Object.assign(OPT,{shake:true,nums:true,fps:false});
     acceptPrivacy();persist();STORE.setItem('vb_ver','10.7');GAME_HOOKS._pct=-1;
@@ -1915,6 +1917,8 @@ class Game{
     {const rr=this._resetRect(),rh=this.mouse.x>=rr.x&&this.mouse.x<=rr.x+rr.w&&this.mouse.y>=rr.y&&this.mouse.y<=rr.y+rr.h;if(this._rst>0)this._rst-=.016;const arm=this._rst>0;
      c.save();c.fillStyle=rh?'rgba(40,10,14,.95)':'rgba(14,6,8,.85)';c.strokeStyle=arm?'#ff2244':'rgba(150,50,60,.7)';if(rh||arm){c.shadowBlur=10;c.shadowColor='#ff2244';}c.lineWidth=1.5;c.fillRect(rr.x,rr.y,rr.w,rr.h);c.strokeRect(rr.x,rr.y,rr.w,rr.h);c.restore();
      c.fillStyle=arm?'#ff6677':'rgba(200,110,120,.9)';c.font='bold 9px "Courier New"';c.textAlign='center';c.fillText(arm?'CLICK AGAIN TO ERASE ALL':'RESET SAVE DATA',rr.x+rr.w/2,rr.y+rr.h/2+3);}
+    // Portable save backup button, opposite RESET and clear of BACK.
+    {const sb=this._saveBackupRect(),sh=this.mouse.x>=sb.x&&this.mouse.x<=sb.x+sb.w&&this.mouse.y>=sb.y&&this.mouse.y<=sb.y+sb.h;c.save();c.fillStyle=sh?'rgba(5,35,48,.98)':'rgba(4,12,22,.92)';c.strokeStyle=sh?'#00d9ff':'rgba(0,150,190,.7)';if(sh){c.shadowBlur=12;c.shadowColor='#00d9ff';}c.lineWidth=1.5;c.fillRect(sb.x,sb.y,sb.w,sb.h);c.strokeRect(sb.x,sb.y,sb.w,sb.h);c.restore();c.fillStyle=sh?'#8ff3ff':'rgba(100,205,225,.95)';c.font='bold 10px "Courier New"';c.textAlign='center';c.fillText('⇅ SAVE BACKUP',sb.x+sb.w/2,sb.y+sb.h/2+4);}
     // Back button
     const bb=this._settingsBackRect();const bbh=this.mouse.x>=bb.x&&this.mouse.x<=bb.x+bb.w&&this.mouse.y>=bb.y&&this.mouse.y<=bb.y+bb.h;
     c.save();c.fillStyle=bbh?'rgba(8,22,40,.95)':'rgba(4,10,20,.85)';c.strokeStyle=bbh?'#00f5ff':'rgba(22,45,85,.7)';
@@ -2080,6 +2084,71 @@ function reloadFromStore(){
   try{unlockedAch=new Set(JSON.parse(STORE.getItem('vb_ach')||'[]'));}catch(e){}
   try{_userMuted=STORE.getItem('vb_mute')==='1';audioOn=!_userMuted;}catch(e){}
 }
+
+// ── Portable VOID BREACH save backups ─────────────────────────────────────────
+const VB_BACKUP_KEYS=['vb_save','vb_ach','vb_hs','vb_lb','vb_opt','vb_gq','vb_auto','vb_touch_aim_sens','vb_mute','vb_ver'];
+const VB_BACKUP_FORMAT='hrrstudios.voidbreach.save';
+function vbObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
+function vbNum(v,max=1000000000){return Number.isSafeInteger(v)&&v>=0&&v<=max;}
+function vbValidateBackup(source){
+  let doc;try{doc=JSON.parse(source);}catch(_){throw Error('That file is not valid JSON.');}
+  if(!vbObj(doc)||doc.format!==VB_BACKUP_FORMAT||doc.schemaVersion!==1||doc.game!=='VOID BREACH'||!vbObj(doc.data))throw Error('This is not a supported VOID BREACH backup.');
+  const d=doc.data,o={};if(typeof d.vb_save!=='string')throw Error('This backup has no player save.');
+  let s;try{s=JSON.parse(d.vb_save);}catch(_){throw Error('The player save is damaged.');}if(!vbObj(s))throw Error('The player save has an invalid format.');
+  const clean={kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0};
+  for(const k of ['kills','bosses','wins','deathless','bestWave','bank','endlessBest'])if(s[k]!==undefined){if(!vbNum(s[k]))throw Error('Invalid player stat: '+k);clean[k]=s[k];}
+  if(s.owned!==undefined){if(!Array.isArray(s.owned)||s.owned.length>100||!s.owned.every(x=>typeof x==='string'&&/^[a-z0-9_-]{1,48}$/i.test(x)))throw Error('Invalid unlocked ship list.');clean.owned=[...new Set(s.owned)];}
+  if(s.sel!==undefined){if(typeof s.sel!=='string'||!/^[a-z0-9_-]{1,48}$/i.test(s.sel))throw Error('Invalid selected ship.');clean.sel=s.sel;}
+  if(s.forge!==undefined){if(!vbObj(s.forge)||Object.keys(s.forge).length>50)throw Error('Invalid VOID FORGE upgrades.');for(const [k,v] of Object.entries(s.forge)){if(!/^[a-z0-9_-]{1,48}$/i.test(k)||!Number.isInteger(v)||v<0||v>20)throw Error('Invalid VOID FORGE upgrade value.');clean.forge[k]=v;}}
+  if(s.guns!==undefined){if(!Array.isArray(s.guns)||s.guns.length>100||!s.guns.every(x=>typeof x==='string'&&/^[a-z0-9_-]{1,48}$/i.test(x)))throw Error('Invalid unlocked weapon list.');clean.guns=[...new Set(s.guns)];}
+  if(s.gun!==undefined){if(typeof s.gun!=='string'||!/^[a-z0-9_-]{1,48}$/i.test(s.gun))throw Error('Invalid selected weapon.');clean.gun=s.gun;}
+  if(!clean.guns.includes('pistol'))clean.guns.unshift('pistol');o.vb_save=JSON.stringify(clean);
+  if(d.vb_ach!==undefined){let a;try{a=JSON.parse(d.vb_ach);}catch(_){throw Error('Achievement data is damaged.');}if(!Array.isArray(a)||a.length>300||!a.every(x=>typeof x==='string'&&x.length<=100))throw Error('Invalid achievement list.');o.vb_ach=JSON.stringify([...new Set(a)]);}
+  if(d.vb_hs!==undefined){const n=Number(d.vb_hs);if(!Number.isSafeInteger(n)||n<0||n>1e12)throw Error('Invalid high score.');o.vb_hs=String(n);}
+  if(d.vb_lb!==undefined){let a;try{a=JSON.parse(d.vb_lb);}catch(_){throw Error('Leaderboard data is damaged.');}if(!Array.isArray(a)||a.length>5||!a.every(x=>vbObj(x)&&vbNum(x.score,1e12)&&vbNum(x.wave,100000)&&vbNum(x.kills)))throw Error('Invalid local leaderboard.');o.vb_lb=JSON.stringify(a.map(x=>({score:x.score,wave:x.wave,kills:x.kills,runId:Number.isSafeInteger(x.runId)?x.runId:0})));}
+  if(d.vb_opt!==undefined){let p;try{p=JSON.parse(d.vb_opt);}catch(_){throw Error('Game preferences are damaged.');}if(!vbObj(p)||['shake','nums','fps'].some(k=>p[k]!==undefined&&typeof p[k]!=='boolean'))throw Error('Invalid game preferences.');o.vb_opt=JSON.stringify({shake:p.shake!==false,nums:p.nums!==false,fps:p.fps===true});}
+  for(const [k,min,max] of [['vb_gq',0,3],['vb_touch_aim_sens',0,2]])if(d[k]!==undefined){const n=Number(d[k]);if(!Number.isInteger(n)||n<min||n>max)throw Error('Invalid setting: '+k);o[k]=String(n);}
+  for(const k of ['vb_auto','vb_mute'])if(d[k]!==undefined){if(!['0','1'].includes(String(d[k])))throw Error('Invalid setting: '+k);o[k]=String(d[k]);}
+  if(d.vb_ver!==undefined){if(typeof d.vb_ver!=='string'||d.vb_ver.length>40)throw Error('Invalid game version.');o.vb_ver=d.vb_ver;}
+  return {data:o,save:clean,date:typeof doc.exportedAt==='string'?doc.exportedAt:'Unknown'};
+}
+function vbBackupDoc(){
+  persist();saveAch();saveOpt();STORE.setItem('vb_hs',String(HS||0));STORE.setItem('vb_lb',JSON.stringify(leaderboard||[]));
+  const data={};VB_BACKUP_KEYS.forEach(k=>{const v=STORE.getItem(k);if(v!==null)data[k]=v;});if(!data.vb_save)data.vb_save=JSON.stringify(SAVE);
+  return {format:VB_BACKUP_FORMAT,schemaVersion:1,game:'VOID BREACH',exportedAt:new Date().toISOString(),data};
+}
+function vbDownloadBackup(label){
+  try{const blob=new Blob([JSON.stringify(vbBackupDoc(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download='void-breach-'+(label||'backup')+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);return true;
+  }catch(e){console.error(e);return false;}
+}
+function vbOpenSaveManager(){
+  let el=document.getElementById('vb-save-manager');
+  if(!el){
+    const css=document.createElement('style');css.textContent='#vb-save-manager [hidden]{display:none!important}#vb-save-manager{position:fixed;inset:0;z-index:100000;display:none;place-items:center;padding:16px;background:#000d;backdrop-filter:blur(9px);font:13px Arial,sans-serif;color:#eaf6ff}#vb-save-manager.open{display:grid}#vb-save-manager .card{width:min(100%,510px);max-height:90dvh;overflow:auto;padding:22px;background:linear-gradient(150deg,#102033,#070b12 70%);border:1px solid #087b9b;border-radius:12px;box-shadow:0 24px 80px #000}#vb-save-manager .kicker{font:700 10px monospace;letter-spacing:.2em;color:#63def7}#vb-save-manager h2{font-size:25px;margin:9px 0}#vb-save-manager p{color:#a9bdce;line-height:1.55;margin:10px 0 15px}#vb-save-manager .meta{white-space:pre-line;overflow-wrap:anywhere;background:#07121e;border:1px solid #20394d;border-radius:7px;padding:12px;font:11px/1.7 monospace;color:#b5d9e7}#vb-save-manager .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}#vb-save-manager button{min-height:44px;padding:10px;border:1px solid #24516a;border-radius:6px;background:#0b1b2b;color:#e4faff;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer}#vb-save-manager .primary{background:#06394b;border-color:#00bfe9}#vb-save-manager .danger{background:#4b1820;border-color:#e14b60}#vb-save-manager .warning{color:#ffd08b}#vb-save-manager .status{min-height:34px;color:#8ddfff;line-height:1.5}#vb-save-manager .footer{text-align:right}#vb-save-manager input{display:none}@media(max-width:420px){#vb-save-manager .card{padding:17px}#vb-save-manager .actions{grid-template-columns:1fr}}';document.head.appendChild(css);
+    el=document.createElement('div');el.id='vb-save-manager';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.innerHTML='<section class="card"><div class="kicker">HRR STUDIOS / PLAYER DATA</div><h2> SAVE MANAGER</h2><p>Export a portable backup of your VOID BREACH progress. Your backup is a file on your device; no account or email is needed.</p><div class="meta" id="vb-sm-current"></div><div class="actions"><button class="primary" id="vb-sm-export">↓ EXPORT SAVE</button><button id="vb-sm-choose">↑ IMPORT BACKUP</button></div><input id="vb-sm-file" type="file" accept=".json,application/json"><div class="meta" id="vb-sm-preview" hidden></div><div class="actions" id="vb-sm-actions" hidden><button class="danger" id="vb-sm-confirm">REPLACE CURRENT SAVE</button><button id="vb-sm-cancel">CANCEL</button></div><p class="warning">Import replaces the current progress on this device. A safety backup will download before anything is replaced.</p><div class="status" id="vb-sm-status" role="status" aria-live="polite"></div><div class="footer"><button id="vb-sm-close">CLOSE</button></div></section>';
+    document.body.appendChild(el);
+    const q=id=>el.querySelector('#'+id),file=q('vb-sm-file'),preview=q('vb-sm-preview'),actions=q('vb-sm-actions'),status=q('vb-sm-status');let pending=null;
+    const info=()=> 'HIGH SCORE  '+Number(HS||0).toLocaleString()+'\nBANKED COINS  '+Number(SAVE.bank||0).toLocaleString()+'\nENEMIES DEFEATED  '+Number(SAVE.kills||0).toLocaleString()+'\nUNLOCKED SHIPS  '+((SAVE.owned||[]).length+1)+'\nACHIEVEMENTS  '+(unlockedAch?unlockedAch.size:0);
+    q('vb-sm-export').onclick=()=>{status.textContent=vbDownloadBackup('backup')?'Backup download started. Keep the JSON file somewhere safe.':'Could not create the backup. Check device storage and try again.';};
+    q('vb-sm-choose').onclick=()=>file.click();
+    q('vb-sm-cancel').onclick=()=>{pending=null;file.value='';preview.hidden=true;actions.hidden=true;status.textContent='Import cancelled. Your current save is unchanged.';};
+    file.onchange=()=>{const f=file.files&&file.files[0];pending=null;preview.hidden=true;actions.hidden=true;if(!f)return;if(f.size>1048576){status.textContent='Backup files must be smaller than 1 MB.';file.value='';return;}
+      const reader=new FileReader();reader.onload=()=>{try{pending=vbValidateBackup(String(reader.result||''));const s=pending.save,d=pending.data,ach=d.vb_ach?JSON.parse(d.vb_ach).length:0,lb=d.vb_lb?JSON.parse(d.vb_lb).length:0;
+        preview.textContent='FILE  '+f.name+'\nEXPORTED  '+(Number.isNaN(Date.parse(pending.date))?'Unknown':new Date(pending.date).toLocaleString())+'\nHIGH SCORE  '+Number(d.vb_hs||0).toLocaleString()+'\nBANKED COINS  '+s.bank.toLocaleString()+'\nENEMIES DEFEATED  '+s.kills.toLocaleString()+'\nUNLOCKED SHIPS  '+(s.owned.length+1)+'\nACHIEVEMENTS  '+ach+'\nLOCAL TOP SCORES  '+lb;preview.hidden=false;actions.hidden=false;status.textContent='Backup validated. Your current save has not been changed.';
+      }catch(e){status.textContent=e.message||'Could not read this backup.';file.value='';}};reader.onerror=()=>status.textContent='Could not read the selected file.';reader.readAsText(f);};
+    q('vb-sm-confirm').onclick=()=>{if(!pending)return;if(!confirm('Replace your current VOID BREACH save with this backup? A safety backup downloads first.'))return;
+      if(!vbDownloadBackup('before-import')){status.textContent='Safety backup failed, so import was stopped. Current progress is unchanged.';return;}
+      const before={};VB_BACKUP_KEYS.forEach(k=>before[k]=localStorage.getItem(k));
+      try{VB_BACKUP_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(pending.data,k))localStorage.setItem(k,pending.data[k]);else localStorage.removeItem(k);});reloadFromStore();persist();saveAch();saveOpt();q('vb-sm-current').textContent=info();status.textContent='Import successful. Your progress and settings are restored.';pending=null;file.value='';preview.hidden=true;actions.hidden=true;
+      }catch(e){VB_BACKUP_KEYS.forEach(k=>{try{if(before[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,before[k]);}catch(_){}});reloadFromStore();status.textContent='Import failed. The previous save was restored; try again.';}};
+    const close=()=>{el.classList.remove('open');pending=null;file.value='';preview.hidden=true;actions.hidden=true;status.textContent='';};
+    q('vb-sm-close').onclick=close;el.onclick=e=>{if(e.target===el)close();};el.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
+    el._vbOpen=()=>{q('vb-sm-current').textContent=info();el.classList.add('open');q('vb-sm-close').focus();};
+  }
+  el._vbOpen();
+}
+
 window.addEventListener('error',function(){try{if(window.parent!==window)window.parent.postMessage({type:'VB_GAME_ERROR'},location.origin);}catch(_){} });
 (async()=>{ reloadFromStore(); const G=new Game(); G.run();
   requestAnimationFrame(()=>requestAnimationFrame(()=>{try{if(window.parent!==window)window.parent.postMessage({type:'VB_GAME_READY'},location.origin);}catch(_){}}));
