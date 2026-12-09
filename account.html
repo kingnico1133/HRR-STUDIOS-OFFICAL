@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b12">
+<meta name="description" content="Optional HRR Studios player account.">
+<title>Player Account — HRR Studios</title>
+<style>
+:root{color-scheme:dark;--bg:#070b12;--panel:#0d1724;--line:#20384b;--ink:#eff8ff;--muted:#9cb0c1;--blue:#69c4ff;--blue2:#00bfe9;--red:#bd4352}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 50% 0,rgba(20,110,160,.18),transparent 38rem),var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif}
+a{color:#8bdcff}.top{height:68px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 1080px)/2));background:rgba(7,11,18,.82);backdrop-filter:blur(18px)}
+.brand{color:#eff8ff;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.17em}.brand small{display:block;color:#758c9e;font-size:8px;margin-top:4px}
+.top a:last-child{font-size:12px;text-decoration:none;color:#b7c7d3}
+main{width:min(500px,calc(100% - 32px));margin:58px auto 80px}.eyebrow{color:var(--blue);font-size:10px;font-weight:800;letter-spacing:.2em;text-transform:uppercase}
+h1{font-size:clamp(36px,8vw,49px);letter-spacing:-.06em;margin:13px 0 10px}.intro{color:var(--muted);font-size:14px;line-height:1.7;margin:0 0 25px}
+.panel,.account-card{border:1px solid #29465c;background:rgba(13,23,36,.94);padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.32)}
+.tabs{display:flex;gap:8px;margin-bottom:22px}.tab{flex:1;min-height:42px;border:1px solid var(--line);background:transparent;color:#9cb0c1;cursor:pointer;font-size:11px;font-weight:800;letter-spacing:.08em}.tab.active{border-color:var(--blue2);background:rgba(0,191,233,.1);color:#fff}.tab:disabled{opacity:.42;cursor:not-allowed}
+label{display:block;font-size:11px;font-weight:750;color:#d6e5ef;margin:15px 0 7px}
+input{width:100%;height:45px;border:1px solid #2b465c;background:#07111c;color:#fff;padding:0 12px;font:14px -apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;outline:none;border-radius:5px}input:focus{border-color:var(--blue2);box-shadow:0 0 0 3px rgba(0,191,233,.12)}
+button{font:inherit}.primary,.secondary{width:100%;min-height:45px;margin-top:17px;cursor:pointer;font-size:11px;font-weight:800;letter-spacing:.08em;border-radius:5px}.primary{border:1px solid #008eb9;background:linear-gradient(135deg,#075c7c,#087ca1);color:#fff}.primary:disabled{opacity:.45;cursor:not-allowed}.secondary{border:1px solid #36546a;background:#142333;color:#eaf6ff}
+.switch{border:0;background:none;color:#80d5ff;cursor:pointer;font-size:12px;padding:15px 0 0}
+.hint{color:#8ea4b5;font-size:11px;line-height:1.65;margin:12px 0 0}
+.notice{margin:18px 0 0;padding:14px 15px;border:1px solid #466078;background:rgba(105,196,255,.055);color:#afc2d1;font-size:11px;line-height:1.7}
+.status{display:none;padding:12px 13px;margin:0 0 16px;border:1px solid #365b75;background:rgba(105,196,255,.08);color:#e1f5ff;font-size:12px;line-height:1.55}.status.show{display:block}.hidden{display:none!important}
+.account-name{font-size:25px;font-weight:800;letter-spacing:-.04em}.muted{color:var(--muted);font-size:12px;line-height:1.7}
+.pill{display:inline-block;margin-top:13px;padding:6px 9px;border:1px solid #237394;color:#9ae2ff;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+.codes{white-space:pre-wrap;overflow-wrap:anywhere;padding:14px;background:#06101a;border:1px solid #41627a;color:#c8f0ff;font:13px/2 monospace;user-select:all}
+.danger{border-color:#87404a;color:#ffc3ca}
+footer{margin-top:22px;color:#778c9c;font-size:10px;line-height:1.7}
+@media(max-width:520px){main{margin-top:38px}.panel,.account-card{padding:18px}.top{padding:0 17px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="brand" href="index.html">HRR STUDIOS<small>INDEPENDENT GAME DEVELOPMENT</small></a><a href="index.html">← Back to studio</a></header>
+<main>
+  <div class="eyebrow">HRR STUDIOS / PLAYER IDENTITY</div>
+  <h1>Your player account.</h1>
+  <p class="intro">An HRR account is optional. Guests can play VOID BREACH without signing in. An account is designed to add secure sign-in and cloud-synced personal records.</p>
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+  <section id="authPanel" class="panel">
+    <div class="tabs">
+      <button class="tab active" id="loginTab" type="button">SIGN IN</button>
+      <button class="tab" id="registerTab" type="button" disabled>CREATE ACCOUNT · PAUSED</button>
+    </div>
+    <form id="loginForm">
+      <label for="loginUsername">Username</label><input id="loginUsername" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required>
+      <label for="loginPassword">Password</label><input id="loginPassword" type="password" autocomplete="current-password" minlength="12" maxlength="128" required>
+      <button class="primary" type="submit">SIGN IN</button>
+      <button class="switch" id="forgotButton" type="button">Use a recovery code</button>
+    </form>
+    <form id="registerForm" class="hidden">
+      <label for="newUsername">Choose a username</label><input id="newUsername" autocomplete="username" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]{3,16}" required>
+      <p class="hint">3–16 characters. Letters, numbers, and underscores only. Usernames are public if used on future leaderboards.</p>
+      <label for="newPassword">Create a password</label><input id="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      <p class="hint">Use a unique passphrase that you do not use on another website.</p>
+      <button class="primary" id="createButton" type="submit" disabled>CREATE ACCOUNT</button>
+      <p class="hint">Account creation is closed while the account service, privacy requirements, and age/guardian safeguards are reviewed.</p>
+    </form>
+    <form id="recoveryForm" class="hidden">
+      <label for="recoveryUsername">Username</label><input id="recoveryUsername" autocomplete="username" required>
+      <label for="recoveryCode">One-time recovery code</label><input id="recoveryCode" autocomplete="off" spellcheck="false" required>
+      <label for="recoveryPassword">New password</label><input id="recoveryPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required>
+      <button class="primary" type="submit">RESET PASSWORD</button>
+      <button class="switch" id="backToLogin" type="button">Back to sign in</button>
+    </form>
+    <div class="notice"><strong>Not available yet.</strong> The live Worker has not been updated, account registration is intentionally disabled, and this development version is not published. Do not enter a password until HRR announces that account access is ready.</div>
+    <p class="hint">HRR's planned account design does not ask players for an email address. Losing your password and all unused recovery codes means the account may not be recoverable.</p>
+  </section>
+  <section id="recoveryCodesPanel" class="panel hidden">
+    <div class="eyebrow">SAVE THESE CODES</div>
+    <h2 style="font-size:23px;margin:10px 0">Your recovery codes.</h2>
+    <p class="muted">Each code can be used once to reset your password. This is the only time they will be displayed. Store them somewhere private and never share them.</p>
+    <pre id="recoveryCodes" class="codes"></pre>
+    <label><input id="codesSaved" type="checkbox" style="width:auto;height:auto;margin-right:8px"> I have saved these codes somewhere private.</label>
+    <button class="primary" id="finishCodes" type="button" disabled>CONTINUE</button>
+  </section>
+  <section id="signedInPanel" class="account-card hidden">
+    <div class="eyebrow">SIGNED IN TO HRR</div>
+    <div id="accountUsername" class="account-name">Player</div>
+    <p class="muted" id="accountDescription">Your HRR account is active.</p>
+    <div id="accountStatus" class="pill">ACCOUNT</div>
+    <button class="secondary" id="signOutButton" type="button">SIGN OUT</button>
+    <div style="margin-top:26px;padding-top:20px;border-top:1px solid #29465c">
+      <div class="eyebrow">ACCOUNT SECURITY</div>
+      <label for="currentPassword">Current password</label><input id="currentPassword" type="password" autocomplete="current-password">
+      <label for="newPasswordChange">New password</label><input id="newPasswordChange" type="password" autocomplete="new-password" minlength="12" maxlength="128">
+      <button class="secondary" id="changePasswordButton" type="button">CHANGE PASSWORD</button>
+    </div>
+    <div style="margin-top:26px;padding-top:20px;border-top:1px solid #603a43">
+      <div class="eyebrow">ACCOUNT CONTROL</div>
+      <h2 style="font-size:20px;margin:10px 0">Delete your HRR account</h2>
+      <p class="muted">This permanently deletes your HRR sign-in, username reservation, cloud save, wallet, inventory and recovery codes. It cannot be undone. The local guest save on this browser is separate.</p>
+      <label for="deletePassword">Confirm your password</label><input id="deletePassword" type="password" autocomplete="current-password">
+      <button class="secondary danger" id="deleteAccountButton" type="button">PERMANENTLY DELETE ACCOUNT</button>
+    </div>
+  </section>
+  <footer><a href="privacy-draft.html">Read the privacy planning draft</a>. It is not an effective privacy notice or legal approval.</footer>
+</main>
+<script type="module">
+import {
+  auth, registerUsernamePassword, signInUsernamePassword, recoverUsernameAccount,
+  getAccountMe, getServiceStatus, signOutAccount, watchAuth,
+  changeAccountPassword, deleteCurrentAccount
+} from "./hrr-auth.js";
+const $ = id => document.getElementById(id);
+const statusBox = $("status");
+let serviceStatus = null;
+let recoveryCodesPending = false;
+
+function say(message) { statusBox.textContent = message; statusBox.classList.add("show"); }
+function clearMessage() { statusBox.textContent = ""; statusBox.classList.remove("show"); }
+function explain(error) {
+  const code = error && error.message || "";
+  const messages = {
+    "registration-paused": "New HRR account registration is not open yet.",
+    "invalid-credentials": "The username or password was not recognized.",
+    "invalid-recovery-code": "That recovery code was not recognized or has already been used.",
+    "too-many-attempts": "Too many attempts. Please wait before trying again.",
+    "service-unavailable": "The account service could not be reached. Guest mode is still available.",
+    "service-not-configured": "The account service is still being prepared.",
+    "not-authenticated": "Your session has expired. Please sign in again.",
+    "account-deletion-failed": "The account could not be deleted. Nothing should be treated as deleted; please try again.",
+    "invalid-password": "Use a password between 12 and 128 characters.",
+    "username-unavailable": "That username is unavailable. Try another one."
+  };
+  return messages[code] || "Something went wrong. Please try again.";
+}
+function showMode(mode) {
+  clearMessage();
+  $("loginTab").classList.toggle("active", mode === "login");
+  $("registerTab").classList.toggle("active", mode === "register");
+  $("loginForm").classList.toggle("hidden", mode !== "login");
+  $("registerForm").classList.toggle("hidden", mode !== "register");
+  $("recoveryForm").classList.toggle("hidden", mode !== "recovery");
+}
+function showRecoveryCodes(codes) {
+  recoveryCodesPending = true;
+  $("authPanel").classList.add("hidden");
+  $("signedInPanel").classList.add("hidden");
+  $("recoveryCodesPanel").classList.remove("hidden");
+  $("recoveryCodes").textContent = codes.join("\n");
+  $("codesSaved").checked = false;
+  $("finishCodes").disabled = true;
+  $("codesSaved").onchange = () => { $("finishCodes").disabled = !$("codesSaved").checked; };
+}
+$("loginTab").addEventListener("click", () => showMode("login"));
+$("registerTab").addEventListener("click", () => {
+  if (!serviceStatus || !serviceStatus.registrationEnabled) return;
+  showMode("register");
+});
+$("forgotButton").addEventListener("click", () => showMode("recovery"));
+$("backToLogin").addEventListener("click", () => showMode("login"));
+
+$("loginForm").addEventListener("submit", async event => {
+  event.preventDefault(); clearMessage();
+  const button = $("loginForm").querySelector("button[type=submit]");
+  button.disabled = true;
+  try {
+    const result = await signInUsernamePassword($("loginUsername").value, $("loginPassword").value);
+    $("loginPassword").value = "";
+    say("Signed in successfully. Your account is ready.");
+    renderSignedIn(result.username);
+  } catch (error) { say(explain(error)); }
+  finally { button.disabled = false; }
+});
+$("registerForm").addEventListener("submit", async event => {
+  event.preventDefault(); clearMessage();
+  if (!serviceStatus || !serviceStatus.registrationEnabled) { say("New account registration is not available yet."); return; }
+  const button = $("createButton"); button.disabled = true;
+  try {
+    const result = await registerUsernamePassword($("newUsername").value, $("newPassword").value);
+    $("newPassword").value = "";
+    showRecoveryCodes(result.recoveryCodes);
+  } catch (error) { say(explain(error)); }
+  finally { button.disabled = !serviceStatus || !serviceStatus.registrationEnabled; }
+});
+$("recoveryForm").addEventListener("submit", async event => {
+  event.preventDefault(); clearMessage();
+  const button = $("recoveryForm").querySelector("button[type=submit]"); button.disabled = true;
+  try {
+    const result = await recoverUsernameAccount($("recoveryUsername").value, $("recoveryCode").value, $("recoveryPassword").value);
+    $("recoveryCode").value = ""; $("recoveryPassword").value = "";
+    say("Password reset. You are now signed in.");
+    renderSignedIn(result.username);
+  } catch (error) { say(explain(error)); }
+  finally { button.disabled = false; }
+});
+$("finishCodes").addEventListener("click", () => {
+  if (!recoveryCodesPending || !$("codesSaved").checked) return;
+  recoveryCodesPending = false;
+  $("recoveryCodes").textContent = "";
+  $("recoveryCodesPanel").classList.add("hidden");
+  $("authPanel").classList.remove("hidden");
+  showSignedInFromSession();
+});
+$("signOutButton").addEventListener("click", async () => {
+  try { await signOutAccount(); say("Signed out. Guest mode remains available."); }
+  catch (error) { say(explain(error)); }
+});
+$("changePasswordButton").addEventListener("click", async () => {
+  const current = $("currentPassword").value, next = $("newPasswordChange").value;
+  try {
+    await changeAccountPassword(current, next);
+    $("currentPassword").value = ""; $("newPasswordChange").value = "";
+    say("Password changed successfully.");
+  } catch (error) { say(explain(error)); }
+});
+$("deleteAccountButton").addEventListener("click", async () => {
+  const password = $("deletePassword").value;
+  if (!password) { say("Enter your current password to confirm account deletion."); return; }
+  if (!confirm("Permanently delete this HRR account and its cloud data? This cannot be undone.")) return;
+  $("deleteAccountButton").disabled = true;
+  try {
+    await deleteCurrentAccount(password);
+    $("deletePassword").value = "";
+    say("Your HRR account was deleted.");
+  } catch (error) { say(explain(error)); }
+  finally { $("deleteAccountButton").disabled = false; }
+});
+function renderSignedIn(username) {
+  $("authPanel").classList.add("hidden");
+  $("recoveryCodesPanel").classList.add("hidden");
+  $("signedInPanel").classList.remove("hidden");
+  $("accountUsername").textContent = username || "HRR Player";
+  $("accountStatus").textContent = "SIGNED IN";
+}
+async function showSignedInFromSession() {
+  try {
+    const me = await getAccountMe();
+    renderSignedIn(me.username);
+  } catch (error) { $("signedInPanel").classList.add("hidden"); $("authPanel").classList.remove("hidden"); say(explain(error)); }
+}
+watchAuth(async user => {
+  if (recoveryCodesPending) return;
+  if (!user) {
+    $("signedInPanel").classList.add("hidden");
+    $("authPanel").classList.remove("hidden");
+    return;
+  }
+  await showSignedInFromSession();
+});
+try {
+  serviceStatus = await getServiceStatus();
+  const available = serviceStatus.registrationEnabled === true;
+  $("registerTab").disabled = !available;
+  $("registerTab").textContent = available ? "CREATE ACCOUNT" : "CREATE ACCOUNT · PAUSED";
+  $("createButton").disabled = !available;
+  if (available) $("registerTab").title = "Create a new HRR player account.";
+} catch (_) {
+  $("registerTab").disabled = true;
+  $("createButton").disabled = true;
+}
+</script>
+</body>
+</html>
