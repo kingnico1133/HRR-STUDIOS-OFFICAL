@@ -324,16 +324,16 @@ async function handleRecovery(env, request) {
   const salt = randomBytes(16);
   const hash = await passwordHash(body.newPassword, salt, PASSWORD_ITERATIONS);
   const now = Date.now();
-  const result = await env.DB.batch([
-    env.DB.prepare(
-      "UPDATE recovery_codes SET used_at = ? WHERE id = ? AND account_id = ? AND used_at IS NULL"
-    ).bind(now, matched.id, account.id),
-    env.DB.prepare(
-      "UPDATE accounts SET password_hash = ?, password_salt = ?, password_iterations = ?, updated_at = ? " +
-      "WHERE id = ? AND EXISTS (SELECT 1 FROM recovery_codes WHERE id = ? AND used_at = ?)"
-    ).bind(hash, hex(salt), PASSWORD_ITERATIONS, now, account.id, matched.id, now)
-  ]);
-  if (!result[0]?.meta?.changes || !result[1]?.meta?.changes) return error("invalid-recovery-code", 401);
+  // Claim the code with a single conditional UPDATE before changing the password.
+  // Concurrent requests using the same code cannot both receive the returned row.
+  const claimed = await env.DB.prepare(
+    "UPDATE recovery_codes SET used_at = ? WHERE id = ? AND account_id = ? AND used_at IS NULL RETURNING id"
+  ).bind(now, matched.id, account.id).first();
+  if (!claimed) return error("invalid-recovery-code", 401);
+  const changed = await env.DB.prepare(
+    "UPDATE accounts SET password_hash = ?, password_salt = ?, password_iterations = ?, updated_at = ? WHERE id = ?"
+  ).bind(hash, hex(salt), PASSWORD_ITERATIONS, now, account.id).run();
+  if (!changed.meta?.changes) return error("account-update-failed", 500);
   const customToken = await makeFirebaseCustomToken(env, account.firebase_uid);
   return json({ customToken, username: account.username });
 }
