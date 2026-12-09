@@ -59,7 +59,8 @@ const parseJson = async request => {
   if (!type.toLowerCase().includes("application/json")) throw new Error("json-required");
   const raw = await request.text();
   if (encoder.encode(raw).byteLength > MAX_BODY_BYTES) throw new Error("body-too-large");
-  const value = JSON.parse(raw);
+  let value;
+  try { value = JSON.parse(raw); } catch (_) { throw new Error("invalid-body"); }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid-body");
   return value;
 };
@@ -83,7 +84,7 @@ async function passwordHash(password, salt, iterations = PASSWORD_ITERATIONS) {
 async function recoveryHash(code, salt) {
   return hex(await sha256(joinBytes(salt, encoder.encode(code))));
 }
-async function rateLimit(env, request, identifier) {
+async function rateLimit(env, request, identifier, maximum = MAX_AUTH_ATTEMPTS) {
   if (!env.RATE_LIMIT_SECRET) throw new Error("rate-limit-secret-missing");
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   const key = await crypto.subtle.importKey("raw", encoder.encode(env.RATE_LIMIT_SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
@@ -101,7 +102,7 @@ async function rateLimit(env, request, identifier) {
   if (Math.random() < 0.02) {
     await env.DB.prepare("DELETE FROM auth_rate_limits WHERE updated_at < ?").bind(now - 24 * 60 * 60 * 1000).run();
   }
-  return Number(row && row.attempts || 0) <= MAX_AUTH_ATTEMPTS;
+  return Number(row && row.attempts || 0) <= maximum;
 }
 async function makeFirebaseCustomToken(env, uid) {
   if (!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID) throw new Error("firebase-service-account-not-configured");
@@ -254,7 +255,8 @@ async function handleRegister(env, request) {
   const body = await parseJson(request);
   const username = normalizedUsername(body.username);
   if (!username || !validPassword(body.password)) return error("invalid-credentials-format");
-  if (!await rateLimit(env, request, "register|" + username.key)) return error("too-many-attempts", 429);
+  if (!await rateLimit(env, request, "register-user|" + username.key, 5) ||
+      !await rateLimit(env, request, "register-ip", 15)) return error("too-many-attempts", 429);
   const accountId = randomId();
   const firebaseUid = "hrr_" + randomId().replace(/-/g, "");
   const salt = randomBytes(16);
@@ -288,7 +290,8 @@ async function handleLogin(env, request) {
   const username = normalizedUsername(body.username);
   const password = normalizePassword(body.password);
   if (!username || !password || encoder.encode(password).byteLength > 1024) return error("invalid-credentials", 401);
-  if (!await rateLimit(env, request, "login|" + username.key)) return error("too-many-attempts", 429);
+  if (!await rateLimit(env, request, "login-user|" + username.key, 8) ||
+      !await rateLimit(env, request, "login-ip", 30)) return error("too-many-attempts", 429);
   const account = await findAccount(env, username.key);
   const salt = account ? fromHex(account.password_salt) : new Uint8Array(16);
   const iterations = account ? Number(account.password_iterations) : PASSWORD_ITERATIONS;
@@ -302,7 +305,8 @@ async function handleRecovery(env, request) {
   const username = normalizedUsername(body.username);
   const code = typeof body.recoveryCode === "string" ? body.recoveryCode.trim().toUpperCase() : "";
   if (!username || !/^[A-Z0-9-]{20,48}$/.test(code) || !validPassword(body.newPassword)) return error("invalid-recovery-details", 400);
-  if (!await rateLimit(env, request, "recovery|" + username.key)) return error("too-many-attempts", 429);
+  if (!await rateLimit(env, request, "recovery-user|" + username.key, 5) ||
+      !await rateLimit(env, request, "recovery-ip", 15)) return error("too-many-attempts", 429);
   const account = await findAccount(env, username.key);
   if (!account) {
     await recoveryHash(code, randomBytes(16));
@@ -383,7 +387,8 @@ async function handleChangePassword(env, request) {
   const { account } = await getAuthenticatedAccount(env, request);
   const body = await parseJson(request);
   if (!validPassword(body.newPassword) || typeof body.currentPassword !== "string") return error("invalid-password");
-  if (!await rateLimit(env, request, "change-password|" + account.username_normalized)) return error("too-many-attempts", 429);
+  if (!await rateLimit(env, request, "change-password-user|" + account.username_normalized, 5) ||
+      !await rateLimit(env, request, "change-password-ip", 15)) return error("too-many-attempts", 429);
   const actual = await passwordHash(body.currentPassword, fromHex(account.password_salt), Number(account.password_iterations));
   if (!safeEqual(actual, account.password_hash)) return error("invalid-credentials", 401);
   const salt = randomBytes(16);
@@ -397,6 +402,8 @@ async function handleDeleteAccount(env, request) {
   const { account } = await getAuthenticatedAccount(env, request);
   const body = await parseJson(request);
   if (typeof body.password !== "string") return error("password-required");
+  if (!await rateLimit(env, request, "delete-account-user|" + account.username_normalized, 5) ||
+      !await rateLimit(env, request, "delete-account-ip", 10)) return error("too-many-attempts", 429);
   const actual = await passwordHash(body.password, fromHex(account.password_salt), Number(account.password_iterations));
   if (!safeEqual(actual, account.password_hash)) return error("invalid-credentials", 401);
   if (!env.FIREBASE_WEB_API_KEY) return error("account-deletion-not-configured", 503);
