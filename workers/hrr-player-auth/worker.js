@@ -11,7 +11,7 @@
 const PASSWORD_ITERATIONS = 600000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const MAX_AUTH_ATTEMPTS = 8;
-const MAX_BODY_BYTES = 8192;
+const MAX_BODY_BYTES = 48 * 1024;
 const encoder = new TextEncoder();
 let firebaseKeysCache = null;
 let firebaseKeysExpiry = 0;
@@ -365,10 +365,11 @@ async function handleSavePut(env, request) {
   if (encoder.encode(serialized).byteLength > 32000) return error("save-too-large", 413);
   const now = Date.now();
   const row = await env.DB.prepare(
-    "INSERT INTO game_saves (account_id, save_json, schema_version, revision, updated_at) VALUES (?, ?, 1, 1, ?) " +
+    "INSERT INTO game_saves (account_id, save_json, schema_version, revision, updated_at) " +
+    "SELECT ?, ?, 1, 1, ? WHERE ? = 0 " +
     "ON CONFLICT(account_id) DO UPDATE SET save_json = excluded.save_json, revision = game_saves.revision + 1, updated_at = excluded.updated_at " +
     "WHERE game_saves.revision = ? RETURNING revision"
-  ).bind(account.id, serialized, now, body.expectedRevision).first();
+  ).bind(account.id, serialized, now, body.expectedRevision, body.expectedRevision).first();
   if (!row) return error("save-conflict", 409);
   return json({ ok: true, revision: Number(row.revision), updatedAt: now });
 }
