@@ -231,15 +231,29 @@ function schedule() {
   syncTimer = setTimeout(flush, 1100);
 }
 export async function prepareGameSync() {
-  let firstUser;
-  await new Promise(resolve => {
-    let unsubscribe = null;
+  let firstUser = null;
+  let unsubscribe = null;
+  let authResolved = false;
+  const firstAuth = new Promise(resolve => {
     unsubscribe = watchAuth(user => {
+      authResolved = true;
       firstUser = user && !user.isAnonymous ? user : null;
       if (unsubscribe) unsubscribe();
-      resolve();
+      resolve(true);
     });
   });
+  const timedOut = await Promise.race([
+    firstAuth.then(() => false),
+    new Promise(resolve => setTimeout(() => resolve(true), 4500))
+  ]);
+  if (timedOut) {
+    if (unsubscribe) unsubscribe();
+    showChip("GUEST · LOCAL SAVE", "warn");
+    watchAuth(nextUser => {
+      if (nextUser && !nextUser.isAnonymous) window.location.reload();
+    });
+    return;
+  }
   activeUid = firstUser ? firstUser.uid : null;
   if (!activeUid) {
     showChip("GUEST · THIS DEVICE");
