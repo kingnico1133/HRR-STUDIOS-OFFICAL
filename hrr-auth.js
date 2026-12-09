@@ -14,7 +14,7 @@ import {
   serverTimestamp
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-const API_BASE = "https://hrr-player-auth.hrrstudiosofficial.workers.dev";
+const API_BASE = "https://hrr-player-auth-staging.hrrstudiosofficial.workers.dev";
 const firebaseConfig = {
   apiKey: "AIzaSyC4pdxzDUOYG72PHaXSED4oB4TsH6L4LuU",
   authDomain: "hrr-studios---void-breach.firebaseapp.com",
