@@ -32,6 +32,8 @@ async function api(path, { method = "GET", body, token } = {}) {
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = "Bearer " + token;
   let response;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
   try {
     response = await fetch(API_BASE + path, {
       method,
@@ -39,10 +41,13 @@ async function api(path, { method = "GET", body, token } = {}) {
       body: body === undefined ? undefined : JSON.stringify(body),
       cache: "no-store",
       credentials: "omit",
-      mode: "cors"
+      mode: "cors",
+      signal: controller.signal
     });
   } catch (_) {
     throw new Error("service-unavailable");
+  } finally {
+    clearTimeout(timeout);
   }
   let result = {};
   try { result = await response.json(); } catch (_) {}
