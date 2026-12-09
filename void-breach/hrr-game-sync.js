@@ -25,6 +25,8 @@ function localSave() {
   const save = safeObj(parse("vb_save", {}));
   const options = safeObj(parse("vb_opt", {}));
   const achievements = parse("vb_ach", []);
+  const qualityRaw = read("vb_gq");
+  const aimRaw = read("vb_touch_aim_sens");
   return {
     stats: {
       highScore: number(Number(read("vb_hs") || 0)),
@@ -39,9 +41,9 @@ function localSave() {
       shake: options.shake !== false,
       nums: options.nums !== false,
       fps: options.fps === true,
-      graphicsQuality: Number.isInteger(Number(read("vb_gq"))) && Number(read("vb_gq")) >= 0 && Number(read("vb_gq")) <= 3 ? Number(read("vb_gq")) : 2,
+      graphicsQuality: qualityRaw !== null && Number.isInteger(Number(qualityRaw)) && Number(qualityRaw) >= 0 && Number(qualityRaw) <= 3 ? Number(qualityRaw) : 2,
       autoGraphics: read("vb_auto") !== "0",
-      touchAimSensitivity: Number.isInteger(Number(read("vb_touch_aim_sens"))) && Number(read("vb_touch_aim_sens")) >= 0 && Number(read("vb_touch_aim_sens")) <= 2 ? Number(read("vb_touch_aim_sens")) : 1,
+      touchAimSensitivity: aimRaw !== null && Number.isInteger(Number(aimRaw)) && Number(aimRaw) >= 0 && Number(aimRaw) <= 2 ? Number(aimRaw) : 1,
       muted: read("vb_mute") === "1"
     }
   };
