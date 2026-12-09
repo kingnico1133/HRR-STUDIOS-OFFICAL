@@ -62,7 +62,11 @@ function mergePersonal(local, cloud) {
   const stats = {};
   for (const key of Object.keys(base.stats)) stats[key] = Math.max(number(l.stats && l.stats[key]), number(c.stats && c.stats[key]));
   const achievements = [...new Set([...(l.achievements || []), ...(c.achievements || [])])].slice(0, 300);
-  return { stats, achievements, preferences: l.preferences || c.preferences || base.preferences };
+  const localPreferencesChanged = !equal(l.preferences || base.preferences, base.preferences);
+  const preferences = localPreferencesChanged
+    ? l.preferences
+    : (c.preferences || l.preferences || base.preferences);
+  return { stats, achievements, preferences };
 }
 function applyPersonal(save) {
   const current = safeObj(parse("vb_save", {}));
