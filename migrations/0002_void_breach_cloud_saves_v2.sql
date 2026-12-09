@@ -23,6 +23,14 @@ CREATE TABLE IF NOT EXISTS auth_rate_limits (
 );
 CREATE INDEX IF NOT EXISTS auth_rate_limits_updated_idx ON auth_rate_limits(updated_at);
 
+-- Populate this table with usernames reserved by the previous Firebase/Firestore
+-- account system before enabling new registrations. Store normalized usernames only.
+CREATE TABLE IF NOT EXISTS legacy_username_reservations (
+  username_normalized TEXT PRIMARY KEY,
+  reserved_at INTEGER NOT NULL
+);
+
+
 -- No arbitrary application-level balance cap is imposed here.
 CREATE TABLE IF NOT EXISTS wallets (
   account_id TEXT PRIMARY KEY,
