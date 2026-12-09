@@ -49,7 +49,10 @@ function localSave() {
   };
 }
 function hasPersonalProgress(save = localSave()) {
-  return Object.values(save.stats).some(value => value > 0) || save.achievements.length > 0;
+  const changedPreferences = !equal(save.preferences, defaults().preferences);
+  return Object.values(save.stats).some(value => value > 0)
+    || save.achievements.length > 0
+    || changedPreferences;
 }
 function equal(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
 function mergePersonal(local, cloud) {
