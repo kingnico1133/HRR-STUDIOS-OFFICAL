@@ -9,9 +9,19 @@ CREATE TABLE IF NOT EXISTS game_saves (
   account_id TEXT PRIMARY KEY,
   save_json TEXT NOT NULL,
   schema_version INTEGER NOT NULL DEFAULT 1,
+  revision INTEGER NOT NULL DEFAULT 1 CHECK (revision >= 1),
   updated_at INTEGER NOT NULL,
   FOREIGN KEY (account_id) REFERENCES accounts(id) ON DELETE CASCADE
 );
+
+-- Short-lived sign-in/recovery throttling buckets. bucket_id is an HMAC, not a raw IP.
+CREATE TABLE IF NOT EXISTS auth_rate_limits (
+  bucket_id TEXT PRIMARY KEY,
+  window_started INTEGER NOT NULL,
+  attempts INTEGER NOT NULL CHECK (attempts >= 0),
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS auth_rate_limits_updated_idx ON auth_rate_limits(updated_at);
 
 -- No arbitrary application-level balance cap is imposed here.
 CREATE TABLE IF NOT EXISTS wallets (
