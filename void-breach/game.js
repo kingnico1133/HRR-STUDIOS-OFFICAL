@@ -29,7 +29,7 @@ const easeOut=t=>1-Math.pow(1-t,3);
 // ── Storage ───────────────────────────────────────────────────────────────────
 let HS=0;
 try{HS=parseInt(STORE.getItem('vb_hs')||'0');}catch(e){}
-const saveHS=s=>{try{if(s>HS){HS=s;STORE.setItem('vb_hs',s);}}catch(e){}};
+const saveHS=s=>{try{if(s>HS){HS=s;STORE.setItem('vb_hs',s);window.dispatchEvent(new Event('hrr-save-updated'));}}catch(e){}};
 let privOK=false;
 try{privOK=STORE.getItem('vb_p')==='1';}catch(e){}
 const acceptPrivacy=()=>{try{STORE.setItem('vb_p','1');}catch(e){}privOK=true;};
@@ -44,7 +44,7 @@ const GQN=['LOW','MED','HIGH','OVERCLOCK'];
 let TOUCH_AIM_SENS=1;
 try{const v=parseInt(STORE.getItem('vb_touch_aim_sens'));if(v>=0&&v<=2)TOUCH_AIM_SENS=v;}catch(e){}
 const AUTO_DESC=['Lowers graphics when the game lags,','raises them again when it runs smooth.'];
-const saveGQ=v=>{GQ=GQmax=clamp(v,0,3);try{STORE.setItem('vb_gq',GQ);}catch(e){}};
+const saveGQ=v=>{GQ=GQmax=clamp(v,0,3);try{STORE.setItem('vb_gq',GQ);}catch(e){}window.dispatchEvent(new Event('hrr-save-updated'));};
 const GQP=n=>GQ===0?Math.ceil(n*.3):GQ===1?Math.ceil(n*.65):GQ===2?n:Math.ceil(n*1.5); // particle count scaler
 const GQS=v=>GQ===0?0:GQ===1?v*.6:v;                            // shadow-blur scaler
 const GQL=()=>GQ>=2;                                            // dynamic lighting on?
@@ -80,7 +80,7 @@ function drawTitle(c,txt,x,y,size,t){
   c.shadowBlur=0;c.globalAlpha=.6;c.lineWidth=1;c.strokeStyle='rgba(255,255,255,.7)';c.strokeText(txt,x,y);c.restore();}
 let CUR=null;
 const OPT={shake:true,nums:true,fps:false};try{Object.assign(OPT,JSON.parse(STORE.getItem('vb_opt')||'{}'));}catch(e){}
-const saveOpt=()=>{try{STORE.setItem('vb_opt',JSON.stringify(OPT));}catch(e){}};
+const saveOpt=()=>{try{STORE.setItem('vb_opt',JSON.stringify(OPT));}catch(e){}window.dispatchEvent(new Event('hrr-save-updated'));};
 function segDist(b,e){const dx=b.x-b.px,dy=b.y-b.py,l=dx*dx+dy*dy;let t=l?((e.x-b.px)*dx+(e.y-b.py)*dy)/l:0;t=t<0?0:t>1?1:t;return Math.hypot(e.x-(b.px+dx*t),e.y-(b.py+dy*t));}
 const PUD={heal:{col:'#44ff88',ch:'+',lbl:'REPAIR +30'},rapid:{col:'#ffe14a',ch:'»',lbl:'RAPID FIRE!'},quad:{col:'#ff44dd',ch:'×2',lbl:'DOUBLE DAMAGE!'},nova:{col:'#44e0ff',ch:'◈',lbl:'NOVA +40%'}};
 class Pickup{
@@ -96,7 +96,7 @@ class Pickup{
 }
 let SAVE={kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol'};
 try{Object.assign(SAVE,JSON.parse(STORE.getItem('vb_save')||'{}'));}catch(e){}
-const persist=()=>{try{STORE.setItem('vb_save',JSON.stringify(SAVE));}catch(e){}};
+const persist=()=>{try{STORE.setItem('vb_save',JSON.stringify(SAVE));}catch(e){}window.dispatchEvent(new Event('hrr-save-updated'));};
 const fixSave=()=>{SAVE.forge=SAVE.forge&&typeof SAVE.forge==='object'?SAVE.forge:{};const g=Array.isArray(SAVE.guns)?SAVE.guns:[];SAVE.guns=g.includes('pistol')?g:['pistol',...g];if(!SAVE.gun)SAVE.gun='pistol';};fixSave();
 // ── VOID FORGE: permanent upgrades (bought with banked coins). Capped so they help, never trivialise the game. ──
 const FORGE=[
@@ -219,7 +219,7 @@ let currentWave=1;
 // ── Audio ─────────────────────────────────────────────────────────────────────
 let AC=null, MG=null, SG=null, MFilter=null, audioOn=true, _userMuted=false;
 try{_userMuted=STORE.getItem('vb_mute')==='1';audioOn=!_userMuted;}catch(e){}
-const _saveMute=()=>{try{STORE.setItem('vb_mute',_userMuted?'1':'0');}catch(e){}};
+const _saveMute=()=>{try{STORE.setItem('vb_mute',_userMuted?'1':'0');}catch(e){}window.dispatchEvent(new Event('hrr-save-updated'));};
 let _mNodes=[], _mMode='', _mGen=0, _desiredMusicMode='normal';
 
 let _audioFailed=false;
@@ -910,7 +910,7 @@ const ACHIEVEMENTS=[
 ];
 let unlockedAch=new Set();
 try{unlockedAch=new Set(JSON.parse(STORE.getItem('vb_ach')||'[]'));}catch(e){}
-const saveAch=()=>{try{STORE.setItem('vb_ach',JSON.stringify([...unlockedAch]));}catch(e){}};
+const saveAch=()=>{try{STORE.setItem('vb_ach',JSON.stringify([...unlockedAch]));}catch(e){}window.dispatchEvent(new Event('hrr-save-updated'));};
 class AchPop{
   constructor(){this.q=[];this.cur=null;this.t=0;}
   trigger(a){if(!this.q.find(x=>x.id===a.id)&&!unlockedAch.has(a.id)){this.q.push(a);}}
@@ -1107,12 +1107,12 @@ class Game{
     const mx=(e.clientX-r.left)*(W/r.width),my=(e.clientY-r.top)*(H/r.height);
     const hit=rect=>mx>=rect.x&&mx<=rect.x+rect.w&&my>=rect.y&&my<=rect.y+rect.h;
     for(let i=0;i<4;i++){if(hit(this._qualityBtnRect(i))){saveGQ(i);(i===3?sfx.epic:sfx.upg)();return;}}
-    if(IS_TOUCH){for(let i=0;i<3;i++){if(hit(this._aimSensRect(i))){TOUCH_AIM_SENS=i;try{STORE.setItem('vb_touch_aim_sens',i);}catch(e){}sfx.upg();return;}}}
+    if(IS_TOUCH){for(let i=0;i<3;i++){if(hit(this._aimSensRect(i))){TOUCH_AIM_SENS=i;try{STORE.setItem('vb_touch_aim_sens',i);}catch(e){}window.dispatchEvent(new Event('hrr-save-updated'));sfx.upg();return;}}}
     if(hit(this._saveBackupRect())){vbOpenSaveManager();sfx.upg();return;}
     if(hit(this._resetRect())){if(this._rst>0){this._rst=0;this._resetAll();}else{this._rst=3;sfx.hit();}return;}
     if(hit(this._shakeRect())){OPT.shake=!OPT.shake;saveOpt();sfx.upg();return;}
     if(hit(this._numsRect())){OPT.nums=!OPT.nums;saveOpt();sfx.upg();return;}
-    if(hit(this._autoRect())){AUTO=!AUTO;if(!AUTO)GQ=GQmax;try{STORE.setItem('vb_auto',AUTO?'1':'0');}catch(e){}sfx.upg();return;}
+    if(hit(this._autoRect())){AUTO=!AUTO;if(!AUTO)GQ=GQmax;try{STORE.setItem('vb_auto',AUTO?'1':'0');}catch(e){}window.dispatchEvent(new Event('hrr-save-updated'));sfx.upg();return;}
     if(hit(this._soundToggleRect())){
       _userMuted=!_userMuted;audioOn=!_userMuted;_saveMute();
       if(!audioOn)_stopMusic();else if(AC)_startMusic(_desiredMusicMode);
@@ -1483,7 +1483,7 @@ class Game{
     const live=[ST.PLAY,ST.BOSS].includes(this.state);
     if(b.id==='resume'){this.paused=false;sfx.resume();if(live)GAME_HOOKS.gameplayStart();}
     else if(b.id==='gfx'){saveGQ((GQ+1)%4);this._lows=0;sfx.upg();}
-    else if(b.id==='auto'){AUTO=!AUTO;if(!AUTO)GQ=GQmax;try{STORE.setItem('vb_auto',AUTO?'1':'0');}catch(e){}sfx.upg();}
+    else if(b.id==='auto'){AUTO=!AUTO;if(!AUTO)GQ=GQmax;try{STORE.setItem('vb_auto',AUTO?'1':'0');}catch(e){}window.dispatchEvent(new Event('hrr-save-updated'));sfx.upg();}
     else if(b.id==='fps'){OPT.fps=!OPT.fps;saveOpt();sfx.upg();}
     else if(b.id==='home'){
       if(this._homeArm>0){this.paused=false;this._homeArm=0;GAME_HOOKS.gameplayStop();GAME_HOOKS.clearContext();this.state=ST.MENU;_desiredMusicMode='normal';if(AC&&audioOn)_startMusic('normal');this.bullets=[];this.enemies=[];this.pickups=[];this.bolts=[];sfx.resume();}
