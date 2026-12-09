@@ -695,6 +695,15 @@ class Player{
     }
   }
   draw(c){
+    const skin=curSkin();
+    if(this.trail.length>3&&this.thruster>.15){
+      c.save();c.globalCompositeOperation='lighter';c.globalAlpha=.18+.16*this.thruster;
+      const tail=this.trail.slice(-9),grad=c.createLinearGradient(tail[0].x,tail[0].y,this.x,this.y);
+      grad.addColorStop(0,'transparent');grad.addColorStop(.55,skin.thr[0]);grad.addColorStop(1,skin.thr[1]);
+      c.strokeStyle=grad;c.lineWidth=skin.trail==='heavy'?7:skin.trail==='rift'?4.5:3.5;c.lineCap='round';c.lineJoin='round';
+      if(skin.trail==='arc'||skin.trail==='rift')c.setLineDash([5,4]);
+      c.beginPath();c.moveTo(tail[0].x,tail[0].y);for(let i=1;i<tail.length;i++)c.lineTo(tail[i].x,tail[i].y);c.lineTo(this.x,this.y);c.stroke();c.setLineDash([]);c.restore();
+    }
     if(this.dashDur>0){for(let i=0;i<this.trail.length;i++){c.save();c.globalAlpha=(i/this.trail.length)*.35;c.shadowBlur=10;c.shadowColor='#00f5ff';c.fillStyle='#00f5ff';c.beginPath();c.arc(this.trail[i].x,this.trail[i].y,this.sz*.68,0,Math.PI*2);c.fill();c.restore();}}
     if(this.inv>0&&Math.floor(this.inv*14)%2===0)return;
     if(this.thruster>.08){
