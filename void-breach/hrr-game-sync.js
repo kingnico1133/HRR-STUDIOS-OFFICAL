@@ -233,21 +233,21 @@ function schedule() {
 export async function prepareGameSync() {
   let firstUser = null;
   let unsubscribe = null;
-  let authResolved = false;
   const firstAuth = new Promise(resolve => {
     unsubscribe = watchAuth(user => {
-      authResolved = true;
       firstUser = user && !user.isAnonymous ? user : null;
       if (unsubscribe) unsubscribe();
       resolve(true);
     });
   });
+  let timeoutId;
   const timedOut = await Promise.race([
     firstAuth.then(() => false),
-    new Promise(resolve => setTimeout(() => resolve(true), 4500))
+    new Promise(resolve => { timeoutId = setTimeout(() => resolve(true), 4500); })
   ]);
+  if (timeoutId) clearTimeout(timeoutId);
+  if (unsubscribe) unsubscribe();
   if (timedOut) {
-    if (unsubscribe) unsubscribe();
     showChip("GUEST · LOCAL SAVE", "warn");
     watchAuth(nextUser => {
       if (nextUser && !nextUser.isAnonymous) window.location.reload();
@@ -267,11 +267,21 @@ export async function prepareGameSync() {
     console.warn("[HRR cloud save] Initial sync unavailable; local progress remains on this device.", error);
   }
   window.addEventListener("hrr-save-updated", schedule);
-  window.addEventListener("online", schedule);
+  window.addEventListener("online", async () => {
+    if (activeUid && !syncReady) {
+      try {
+        await reconcileAccount(activeUid);
+        syncReady = read("vb_cloud_account_uid") === activeUid;
+      } catch (_) {
+        showChip("CLOUD UNAVAILABLE · LOCAL SAVE", "warn");
+      }
+    }
+    if (syncReady) schedule();
+  });
   watchAuth(nextUser => {
     const nextUid = nextUser && !nextUser.isAnonymous ? nextUser.uid : null;
     if (nextUid !== activeUid) {
-      // Reboot so the next account starts with its own browser-local profile state.
+      // Reboot so the next account starts with the correct local identity state.
       window.location.reload();
     }
   });
