@@ -21,6 +21,21 @@
 - The existing D1 database already has `accounts` and `recovery_codes` tables. The account table has username normalization, password hash/salt/iteration columns, and a Firebase UID. This is a useful starting point, not proof that authentication is working.
 - The old draft's game-sync module sends the browser's bank value into Firestore with `setDoc`. Do not reuse that write path for authoritative currency.
 
+## Implementation status on the v2 development branch
+
+The following source has been added on branch `feature/void-breach-optional-cloud-accounts-v2`; it is not deployed:
+
+- Worker source for username/password registration, sign-in, one-time recovery codes, password change, account deletion, Firebase custom-token minting, Firebase ID-token verification, CORS, HMAC-based throttling, and personal cloud-save endpoints.
+- A staging-only Wrangler configuration whose Worker name is `hrr-player-auth-staging` and whose D1 database ID is deliberately a placeholder. It does not target the existing production Worker or database.
+- A username/password account page with registration disabled unless the Worker health endpoint explicitly reports registration enabled.
+- A non-effective privacy planning draft.
+- Game bootstrap and personal-record sync. It syncs personal stats, achievements, and settings only. Coins, ships, weapons, and permanent upgrades remain local and are not transferred between devices.
+- Node test cases for the Worker’s input allowlists, password/username validation, registration gate, CORS and disabled economy routes.
+
+The cloud-save endpoint uses revisioned writes. The initial insert is only allowed at revision 0; later writes use an `UPDATE ... WHERE revision = expectedRevision` check. This prevents accidental last-write-wins overwrites when two devices update the same account at once.
+
+**The Save Manager has not been removed.** The current cloud sync does not yet cover purchased inventory, permanent upgrades or spendable coins. Removing local export/import before full progression sync and safe guest migration would put guest progress at risk.
+
 ## Security boundary: the bank is server-owned
 
 The cloud account's spendable coin balance must never be accepted from a browser save payload.
