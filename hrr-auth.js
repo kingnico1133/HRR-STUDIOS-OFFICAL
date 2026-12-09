@@ -9,9 +9,8 @@ import {
   getFirestore,
   doc,
   getDoc,
-  runTransaction,
   deleteDoc,
-  serverTimestamp
+  runTransaction
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const API_BASE = "https://hrr-player-auth-staging.hrrstudiosofficial.workers.dev";
@@ -59,30 +58,9 @@ async function tokenFor(user = auth.currentUser) {
   return user.getIdToken();
 }
 async function createFirebaseSession(result) {
-  const credential = await signInWithCustomToken(auth, result.customToken);
-  await ensureFirestoreProfile(credential.user, result.username);
-  return credential;
-}
-async function ensureFirestoreProfile(user, rawUsername) {
-  const username = String(rawUsername || "").trim();
-  const key = username.toLowerCase();
-  if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) throw new Error("invalid-account-profile");
-  const profileRef = doc(db, "users", user.uid);
-  const usernameRef = doc(db, "usernames", key);
-  await runTransaction(db, async transaction => {
-    const profileSnap = await transaction.get(profileRef);
-    const usernameSnap = await transaction.get(usernameRef);
-    if (profileSnap.exists()) {
-      if (profileSnap.data().usernameKey !== key) throw new Error("account-profile-mismatch");
-      return;
-    }
-    if (!usernameSnap.exists()) transaction.set(usernameRef, { createdAt: serverTimestamp() });
-    transaction.set(profileRef, {
-      username,
-      usernameKey: key,
-      createdAt: serverTimestamp()
-    });
-  });
+  // D1 is the single source of truth for usernames. New accounts do not create
+  // duplicate username/profile documents in Firestore.
+  return signInWithCustomToken(auth, result.customToken);
 }
 export async function registerUsernamePassword(username, password) {
   const result = await api("/api/auth/register", {
