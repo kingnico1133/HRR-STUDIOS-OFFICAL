@@ -24,8 +24,8 @@ Never paste either secret into GitHub, a chat, source files, or logs.
 
 1. Create a separate staging D1 database. Do not apply the migration to the current production database for testing.
 2. Apply the v2 D1 migration to staging.
-3. Bind the staging database as `DB` in a staging Worker.
-4. Set the two secrets in the staging Worker.
+3. Create a new staging D1 database and replace the placeholder `database_id` in `wrangler.toml`. The supplied config deliberately uses a staging Worker name and does not point at the existing production database.
+4. Set the two secrets in the staging Worker. The Firebase service-account secret must be deliberately added to staging by the account operator; it is not copied from the current Worker.
 5. Keep `REGISTRATION_ENABLED = false` until a responsible adult operator has reviewed privacy, age, consent, retention and recovery requirements.
 6. Benchmark PBKDF2 under the actual Worker plan. The supplied Wrangler file requests a 30,000 ms CPU budget; Cloudflare documents 10 ms for Free Workers and a 30-second default for paid Standard usage. Confirm the plan and costs before deployment.
 7. Test Firebase custom-token sign-in, ID-token verification, account recovery, deletion and CORS from the exact GitHub Pages origin.
