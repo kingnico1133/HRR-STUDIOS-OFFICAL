@@ -25,6 +25,7 @@ Never paste either secret into GitHub, a chat, source files, or logs.
 1. Create a separate staging D1 database. Do not apply the migration to the current production database for testing.
 2. Apply the v2 D1 migration to staging.
 3. Create a new staging D1 database and replace the placeholder `database_id` in `wrangler.toml`. The supplied config deliberately uses a staging Worker name and does not point at the existing production database.
+4. Before enabling registrations, import normalized usernames already reserved by the previous Firestore account system into `legacy_username_reservations`. This avoids collisions with any legacy accounts.
 4. Set the two secrets in the staging Worker. The Firebase service-account secret must be deliberately added to staging by the account operator; it is not copied from the current Worker.
 5. Keep `REGISTRATION_ENABLED = false` until a responsible adult operator has reviewed privacy, age, consent, retention and recovery requirements.
 6. Benchmark PBKDF2 under the actual Worker plan. The supplied Wrangler file requests a 30,000 ms CPU budget; Cloudflare documents 10 ms for Free Workers and a 30-second default for paid Standard usage. Confirm the plan and costs before deployment.
@@ -42,6 +43,7 @@ From this folder, run `node --test tests/*.test.mjs` with Node.js 20 or later. T
 - `POST /api/auth/recover` — consumes one unused recovery code.
 - `GET /api/auth/me` — requires Firebase ID token.
 - `POST /api/auth/change-password` — requires Firebase ID token and current password.
+- `POST /api/auth/verify-password` — verifies the current password before the browser starts account deletion.
 - `POST /api/auth/delete` — requires Firebase ID token and current password.
 - `GET /api/game/save` — requires Firebase ID token.
 - `PUT /api/game/save` — requires Firebase ID token and optimistic revision.
