@@ -1,4 +1,4 @@
-name = "hrr-player-auth"
+name = "hrr-player-auth-staging"
 main = "worker.js"
 compatibility_date = "2026-12-09"
 workers_dev = true
@@ -18,8 +18,8 @@ ALLOWED_ORIGINS = "https://kingnico1133.github.io"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "hrr-player-accounts"
-database_id = "993ee43e-2b1b-4e63-beb5-5c21ae9aa880"
+database_name = "hrr-player-accounts-staging"
+database_id = "REPLACE_WITH_NEW_STAGING_D1_DATABASE_ID"
 
 [observability]
 enabled = true
