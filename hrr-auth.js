@@ -150,6 +150,19 @@ export async function getProfile(uid = auth.currentUser && auth.currentUser.uid)
 export async function getServiceStatus() {
   return api("/api/health");
 }
+
+export async function getCloudSave() {
+  const token = await tokenFor();
+  return api("/api/game/save", { token });
+}
+export async function putCloudSave(save, expectedRevision) {
+  const token = await tokenFor();
+  return api("/api/game/save", {
+    method: "PUT",
+    token,
+    body: { save, expectedRevision }
+  });
+}
 export function signOutAccount() {
   return signOut(auth);
 }
