@@ -116,9 +116,19 @@ export async function changeAccountPassword(currentPassword, newPassword) {
     body: { currentPassword, newPassword }
   });
 }
+export async function verifyAccountPassword(password) {
+  const token = await tokenFor();
+  return api("/api/auth/verify-password", {
+    method: "POST",
+    token,
+    body: { password }
+  });
+}
 export async function deleteCurrentAccount(password) {
   const user = auth.currentUser;
   if (!user) throw new Error("not-signed-in");
+  // Verify before deleting any Firestore profile data.
+  await verifyAccountPassword(password);
   const profileRef = doc(db, "users", user.uid);
   const voteRef = doc(db, "votes", user.uid);
   const saveRef = doc(db, "users", user.uid, "gameData", "voidBreach");
