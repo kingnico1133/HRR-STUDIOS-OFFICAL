@@ -30,6 +30,10 @@ Never paste either secret into GitHub, a chat, source files, or logs.
 6. Benchmark PBKDF2 under the actual Worker plan. The supplied Wrangler file requests a 30,000 ms CPU budget; Cloudflare documents 10 ms for Free Workers and a 30-second default for paid Standard usage. Confirm the plan and costs before deployment.
 7. Test Firebase custom-token sign-in, ID-token verification, account recovery, deletion and CORS from the exact GitHub Pages origin.
 
+## Local validation
+
+From this folder, run `node --test tests/*.test.mjs` with Node.js 20 or later. The tests cover username/password validation, the cloud-save allowlist, CORS, the registration gate, and the disabled economy API. The D1 migration and optimistic-revision SQL were separately exercised against SQLite in a temporary in-memory database.
+
 ## API
 
 - `GET /api/health`
