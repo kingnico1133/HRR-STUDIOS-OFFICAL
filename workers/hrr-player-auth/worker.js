@@ -364,12 +364,18 @@ async function handleSavePut(env, request) {
   const serialized = JSON.stringify(save);
   if (encoder.encode(serialized).byteLength > 32000) return error("save-too-large", 413);
   const now = Date.now();
-  const row = await env.DB.prepare(
-    "INSERT INTO game_saves (account_id, save_json, schema_version, revision, updated_at) " +
-    "SELECT ?, ?, 1, 1, ? WHERE ? = 0 " +
-    "ON CONFLICT(account_id) DO UPDATE SET save_json = excluded.save_json, revision = game_saves.revision + 1, updated_at = excluded.updated_at " +
-    "WHERE game_saves.revision = ? RETURNING revision"
-  ).bind(account.id, serialized, now, body.expectedRevision, body.expectedRevision).first();
+  let row;
+  if (body.expectedRevision === 0) {
+    row = await env.DB.prepare(
+      "INSERT INTO game_saves (account_id, save_json, schema_version, revision, updated_at) " +
+      "VALUES (?, ?, 1, 1, ?) ON CONFLICT(account_id) DO NOTHING RETURNING revision"
+    ).bind(account.id, serialized, now).first();
+  } else {
+    row = await env.DB.prepare(
+      "UPDATE game_saves SET save_json = ?, revision = revision + 1, updated_at = ? " +
+      "WHERE account_id = ? AND revision = ? RETURNING revision"
+    ).bind(serialized, now, account.id, body.expectedRevision).first();
+  }
   if (!row) return error("save-conflict", 409);
   return json({ ok: true, revision: Number(row.revision), updatedAt: now });
 }
