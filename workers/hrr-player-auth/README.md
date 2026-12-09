@@ -33,7 +33,7 @@ Never paste either secret into GitHub, a chat, source files, or logs.
 
 ## Local validation
 
-From this folder, run `node --test tests/*.test.mjs` with Node.js 20 or later. The tests cover username/password validation, the cloud-save allowlist, CORS, the registration gate, and the disabled economy API. The D1 migration and optimistic-revision SQL were separately exercised against SQLite in a temporary in-memory database.
+From this folder, run `npm test` with Node.js 20 or later. The tests cover username/password validation, the cloud-save allowlist, CORS, the registration gate, and the disabled economy API. The D1 migration and optimistic-revision SQL were separately exercised against SQLite in a temporary in-memory database.
 
 ## API
 
