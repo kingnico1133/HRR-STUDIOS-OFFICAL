@@ -103,6 +103,8 @@ The accompanying migration adds:
 
 The migration is a source file only. It has **not** been applied to the live D1 database.
 
+Before new account registration is enabled, all normalized usernames reserved by the previous Firebase/Firestore account system must be reconciled and inserted into the D1 `legacy_username_reservations` table. D1 remains the single source of truth for usernames for new accounts; new accounts do not create a second username registry in Firestore.
+
 ## Guest-to-account migration and backup removal
 
 Existing local progress needs special treatment:
