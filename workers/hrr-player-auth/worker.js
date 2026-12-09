@@ -257,6 +257,10 @@ async function handleRegister(env, request) {
   if (!username || !validPassword(body.password)) return error("invalid-credentials-format");
   if (!await rateLimit(env, request, "register-user|" + username.key, 5) ||
       !await rateLimit(env, request, "register-ip", 15)) return error("too-many-attempts", 429);
+  const legacyReservation = await env.DB.prepare(
+    "SELECT username_normalized FROM legacy_username_reservations WHERE username_normalized = ?"
+  ).bind(username.key).first();
+  if (legacyReservation) return error("username-unavailable", 409);
   const accountId = randomId();
   const firebaseUid = "hrr_" + randomId().replace(/-/g, "");
   const salt = randomBytes(16);
