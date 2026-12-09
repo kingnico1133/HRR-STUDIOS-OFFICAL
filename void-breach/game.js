@@ -123,6 +123,8 @@ const SKINS=[
  {id:'crimson',name:'CRIMSON FANG',rar:'common',body:'#ff4a5e',dark:'#8a0f22',glow:'#ff2244',thr:['#ff3355','#ffaa88'],shape:0,how:'Kill 75 enemies',prog:()=>[SAVE.kills,75]},
  {id:'toxin',name:'TOXIN',rar:'common',body:'#4dff7a',dark:'#0a7a30',glow:'#39ff14',thr:['#39ff14','#c8ffb0'],shape:1,how:'Reach wave 5',prog:()=>[SAVE.bestWave,5]},
  {id:'solar',name:'SOLAR FLARE',rar:'rare',body:'#ffb030',dark:'#a04a00',glow:'#ff9000',thr:['#ff7a00','#ffe08a'],shape:2,how:'Buy with bank coins',cost:400},
+ {id:'solaris',name:'SOLARIS',rar:'epic',body:'#ffd52a',dark:'#9b5a08',glow:'#ffca18',thr:['#ffb000','#fff0a0'],shape:3,design:'solaris',how:'Buy with bank coins',cost:850},
+ {id:'voidstrike',name:'VOIDSTRIKE',rar:'legendary',body:'#343943',dark:'#090d16',glow:'#ff244d',thr:['#ff1744','#ff9aab'],shape:4,design:'voidstrike',cock:['rgba(255,245,248,1)','rgba(255,40,75,.9)','rgba(70,0,20,.8)'],how:'Buy with bank coins',cost:1200},
  {id:'amethyst',name:'AMETHYST',rar:'rare',body:'#b07cff',dark:'#4a1c9a',glow:'#9060ff',thr:['#9060ff','#e0ccff'],shape:1,how:'Defeat a boss',prog:()=>[SAVE.bosses,1]},
  {id:'wraith',name:'WRAITH',rar:'epic',body:'#d8fff6',dark:'#2a8a7a',glow:'#88ffdd',thr:['#88ffdd','#ffffff'],shape:2,flick:true,how:'Clear a wave, take 0 damage',prog:()=>[unlockedAch.has('nodmg')?1:0,1]},
  {id:'voidlord',name:'VOID LORD',rar:'epic',body:'#3a0812',dark:'#ff2200',glow:'#ff2200',thr:['#ff2200','#ffaa00'],shape:1,cock:['rgba(255,220,200,1)','rgba(255,60,20,.9)','rgba(120,0,0,.6)'],how:'Beat the game',prog:()=>[SAVE.wins,1]},
@@ -131,13 +133,39 @@ const SKINS=[
 const curSkin=()=>SKINS.find(k=>k.id===SAVE.sel)||SKINS[0];
 const ownedSkin=k=>k.id==='vanguard'||SAVE.owned.includes(k.id);
 function drawShip(c,K,sz,hf,sf,wcol){
-  const P=K.shape===1?[[1.05,0],[-.8,.9],[-.3,0],[-.8,-.9]]:K.shape===2?[[1.3,0],[-.7,.5],[-.2,0],[-.7,-.5]]:[[1,0],[-.72,.68],[-.36,0],[-.72,-.68]];
+  const P=K.design==='solaris'
+    ?[[1.28,0],[.58,.16],[.28,.58],[-.72,.78],[-.48,.22],[-.92,0],[-.48,-.22],[-.72,-.78],[.28,-.58],[.58,-.16]]
+    :K.design==='voidstrike'
+    ?[[1.34,0],[.5,.12],[.12,.42],[-.98,.72],[-.62,.13],[-1.08,0],[-.62,-.13],[-.98,-.72],[.12,-.42],[.5,-.12]]
+    :K.shape===1?[[1.05,0],[-.8,.9],[-.3,0],[-.8,-.9]]:K.shape===2?[[1.3,0],[-.7,.5],[-.2,0],[-.7,-.5]]:[[1,0],[-.72,.68],[-.36,0],[-.72,-.68]];
   if(K.flick)c.globalAlpha*=.7+.25*Math.sin(performance.now()/90);
+  const accent=K.design==='solaris'?'#fff0a0':K.design==='voidstrike'?'#ff244d':K.glow;
   c.shadowBlur=20;c.shadowColor=hf?'#ff2244':sf?'#00ccff':K.glow;c.fillStyle=hf?'#ff6677':sf?'#88ddff':K.body;
   c.beginPath();P.forEach((q,i)=>i?c.lineTo(q[0]*sz,q[1]*sz):c.moveTo(q[0]*sz,q[1]*sz));c.closePath();c.fill();
   const ga=c.globalAlpha;c.fillStyle=hf?'#aa0022':sf?'#0088aa':K.dark;c.globalAlpha=ga*.7;
-  [1,-1].forEach(m=>{c.beginPath();c.moveTo(-sz*.18,m*sz*.38);c.lineTo(-sz*.62,m*sz*.62);c.lineTo(-sz*.62,m*sz*.28);c.closePath();c.fill();});
-  c.globalAlpha=ga;const ck=K.cock||['rgba(200,240,255,1)','rgba(100,200,255,.8)','rgba(0,100,200,.5)'];
+  if(K.design==='solaris'||K.design==='voidstrike'){
+    // Twin swept engine nacelles and inset armor panels, drawn in the game's native 2D canvas style.
+    [1,-1].forEach(m=>{
+      c.beginPath();c.moveTo(-sz*.48,m*sz*.18);c.lineTo(-sz*.88,m*sz*.58);c.lineTo(-sz*.68,m*sz*.16);c.closePath();c.fill();
+    });
+  }else{
+    [1,-1].forEach(m=>{c.beginPath();c.moveTo(-sz*.18,m*sz*.38);c.lineTo(-sz*.62,m*sz*.62);c.lineTo(-sz*.62,m*sz*.28);c.closePath();c.fill();});
+  }
+  c.globalAlpha=ga;
+  if(K.design==='solaris'||K.design==='voidstrike'){
+    c.save();c.strokeStyle=accent;c.lineWidth=Math.max(1,sz*.055);c.shadowBlur=8;c.shadowColor=accent;
+    c.beginPath();c.moveTo(sz*.42,0);c.lineTo(-sz*.62,sz*.48);c.moveTo(sz*.42,0);c.lineTo(-sz*.62,-sz*.48);c.stroke();
+    c.globalAlpha=.9;c.fillStyle=accent;
+    [-1,1].forEach(m=>{c.beginPath();c.ellipse(-sz*.68,m*sz*.34,sz*.12,sz*.075,0,0,Math.PI*2);c.fill();});
+    if(K.design==='voidstrike'){
+      c.lineWidth=Math.max(1,sz*.075);c.beginPath();c.moveTo(sz*.18,0);c.lineTo(-sz*.45,0);c.stroke();
+      c.globalAlpha=.75;c.fillStyle='#aeb7c5';c.beginPath();c.moveTo(sz*.38,0);c.lineTo(-sz*.32,sz*.09);c.lineTo(-sz*.32,-sz*.09);c.closePath();c.fill();
+    }else{
+      c.globalAlpha=.7;c.fillStyle='#fff4c2';c.beginPath();c.moveTo(sz*.16,0);c.lineTo(-sz*.25,sz*.11);c.lineTo(-sz*.25,-sz*.11);c.closePath();c.fill();
+    }
+    c.restore();
+  }
+  const ck=K.cock||['rgba(200,240,255,1)','rgba(100,200,255,.8)','rgba(0,100,200,.5)'];
   const g=c.createRadialGradient(sz*.18,-sz*.06,0,sz*.18,0,sz*.35);g.addColorStop(0,ck[0]);g.addColorStop(.6,ck[1]);g.addColorStop(1,ck[2]);
   c.fillStyle=g;c.shadowBlur=8;c.shadowColor=K.glow;c.beginPath();c.ellipse(sz*.18,0,sz*.30,sz*.17,0,0,Math.PI*2);c.fill();
   if(K.id==='hrr'){c.strokeStyle='#ff2a2a';c.lineWidth=1.6;c.shadowBlur=8;c.shadowColor='#f00';for(let i=-1;i<=1;i++){c.beginPath();c.moveTo(-sz*.6,i*sz*.26-sz*.14);c.lineTo(sz*.3,i*sz*.26+sz*.14);c.stroke();}}
@@ -1634,7 +1662,7 @@ class Game{
   }
   _endRun(){SAVE.bank+=Math.max(0,this.earned-this._bk);this._bk=this.earned;SAVE.bestWave=Math.max(SAVE.bestWave,Math.min(this.wave,this.TOTAL));if(this.endless)SAVE.endlessBest=Math.max(SAVE.endlessBest||0,this.wave);this._skinCheck();persist();}
   _skinCheck(){SKINS.forEach(k=>{if(k.prog&&!ownedSkin(k)){const[a,b]=k.prog();if(a>=b){SAVE.owned.push(k.id);this.newSkin=k.name;this.achPop.trigger({id:'skin_'+k.id,name:k.name,desc:'NEW SKIN UNLOCKED',icon:'🚀'});}}});}
-  _skinRect(i){return{x:59+(i%4)*214,y:122+Math.floor(i/4)*200,w:200,h:190};}
+  _skinRect(i){return{x:30+(i%5)*180,y:122+Math.floor(i/5)*200,w:168,h:190};}
   _skinBack(){return{x:W/2-90,y:566,w:180,h:38};}
   _clickSkins(e){
     const r=canvas.getBoundingClientRect(),mx=(e.clientX-r.left)*(W/r.width),my=(e.clientY-r.top)*(H/r.height);
