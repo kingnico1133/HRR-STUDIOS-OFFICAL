@@ -206,7 +206,7 @@ async function reconcileAccount(uid) {
   write("vb_cloud_account_uid", uid);
   write("vb_cloud_revision", result.revision);
   write("vb_cloud_skip_uid", "");
-  showChip("HRR CLOUD SAVE · SYNCED", "good");
+  showChip("PERSONAL RECORDS · SYNCED", "good");
 }
 let activeUid = null;
 let syncReady = false;
@@ -224,7 +224,7 @@ async function flush() {
     const result = await saveWithRevision(merged, cloud.revision);
     write("vb_cloud_account_uid", activeUid);
     write("vb_cloud_revision", result.revision);
-    showChip("HRR CLOUD SAVE · SYNCED", "good");
+    showChip("PERSONAL RECORDS · SYNCED", "good");
   } catch (_) {
     showChip(navigator.onLine ? "CLOUD SYNC · RETRYING" : "OFFLINE · LOCAL SAVE", "warn");
   } finally {
