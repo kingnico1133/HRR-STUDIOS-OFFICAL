@@ -398,6 +398,16 @@ async function handleChangePassword(env, request) {
   ).bind(hash, hex(salt), PASSWORD_ITERATIONS, Date.now(), account.id).run();
   return json({ ok: true });
 }
+async function handleVerifyPassword(env, request) {
+  const { account } = await getAuthenticatedAccount(env, request);
+  const body = await parseJson(request);
+  if (typeof body.password !== "string") return error("password-required");
+  if (!await rateLimit(env, request, "verify-password-user|" + account.username_normalized, 6) ||
+      !await rateLimit(env, request, "verify-password-ip", 20)) return error("too-many-attempts", 429);
+  const actual = await passwordHash(body.password, fromHex(account.password_salt), Number(account.password_iterations));
+  if (!safeEqual(actual, account.password_hash)) return error("invalid-credentials", 401);
+  return json({ valid: true });
+}
 async function handleDeleteAccount(env, request) {
   const { account } = await getAuthenticatedAccount(env, request);
   const body = await parseJson(request);
@@ -459,6 +469,7 @@ export default {
       if (request.method === "POST" && path === "/api/auth/recover") return addCors(await handleRecovery(env, request), cors);
       if (request.method === "GET" && path === "/api/auth/me") return addCors(await handleMe(env, request), cors);
       if (request.method === "POST" && path === "/api/auth/change-password") return addCors(await handleChangePassword(env, request), cors);
+      if (request.method === "POST" && path === "/api/auth/verify-password") return addCors(await handleVerifyPassword(env, request), cors);
       if (request.method === "POST" && path === "/api/auth/delete") return addCors(await handleDeleteAccount(env, request), cors);
       if (request.method === "GET" && path === "/api/game/save") return addCors(await handleSaveGet(env, request), cors);
       if (request.method === "PUT" && path === "/api/game/save") return addCors(await handleSavePut(env, request), cors);
