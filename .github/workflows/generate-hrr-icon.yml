@@ -27,5 +27,6 @@ jobs:
           git add assets/hrr-studios-icon.png
           if ! git diff --cached --quiet; then
             git commit -m "Generate PNG version of HRR Home Screen icon"
-            git push
+            git pull --rebase origin main
+          git push
           fi
