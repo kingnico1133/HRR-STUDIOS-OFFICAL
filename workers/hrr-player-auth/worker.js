@@ -591,4 +591,4 @@ function addCors(response, headers) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers: combined });
 }
 
-export const __test = { normalizedUsername, validPassword, validateCloudSave, b64url, fromB64url, legacyFirestoreDocumentPaths };
+export const __test = { normalizedUsername, validPassword, validateCloudSave, b64url, fromB64url, legacyFirestoreDocumentPaths, deleteLegacyFirestoreDocuments };
