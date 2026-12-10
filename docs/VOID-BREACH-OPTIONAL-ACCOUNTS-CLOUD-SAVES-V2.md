@@ -25,7 +25,7 @@
 
 The following source has been added on branch `feature/void-breach-optional-cloud-accounts-v2`; it is not deployed:
 
-- Worker source for username/password registration, sign-in, one-time recovery codes, password change, account deletion, Firebase custom-token minting, Firebase ID-token verification, CORS, HMAC-based throttling, and personal cloud-save endpoints.
+- Worker source for username/password registration, sign-in, one-time recovery codes, password change, account deletion, Firebase custom-token minting, Firebase ID-token verification, CORS, HMAC-based throttling, and personal cloud-save endpoints. Account deletion uses a narrowly allowlisted Firestore Admin batch for known legacy player documents because the browser rules do not grant access to those paths.
 - A staging-only Wrangler configuration whose Worker name is `hrr-player-auth-staging` and whose D1 database ID is deliberately a placeholder. It does not target the existing production Worker or database.
 - A username/password account page with registration disabled unless the Worker health endpoint explicitly reports registration enabled.
 - A non-effective privacy planning draft.
@@ -122,6 +122,7 @@ Existing local progress needs special treatment:
 - [ ] Username uniqueness tested under concurrent registrations.
 - [ ] Password hashing, login, generic errors, rate limiting, and one-time recovery-code use tested.
 - [ ] Firebase custom-token sign-in and ID-token verification tested without exposing service-account secrets.
+- [ ] The staging service account has the required Firestore document-delete permission; account deletion is tested end-to-end, including users with and without legacy documents.
 - [ ] D1 migration tested against a disposable/staging database before any production migration.
 - [ ] Firestore rules prevent browser writes to authoritative game-save, wallet, and inventory data.
 - [ ] A modified local `bank`, forged save payload, forged client reward, and replayed purchase/run request cannot increase a cloud wallet.
