@@ -8,9 +8,7 @@ import {
 import {
   getFirestore,
   doc,
-  getDoc,
-  deleteDoc,
-  runTransaction
+  getDoc
 } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
 const API_BASE = "https://hrr-player-auth-staging.hrrstudiosofficial.workers.dev";
@@ -105,24 +103,9 @@ export async function verifyAccountPassword(password) {
 export async function deleteCurrentAccount(password) {
   const user = auth.currentUser;
   if (!user) throw new Error("not-signed-in");
-  // Verify before deleting any Firestore profile data.
-  await verifyAccountPassword(password);
-  const profileRef = doc(db, "users", user.uid);
-  const voteRef = doc(db, "votes", user.uid);
-  const saveRef = doc(db, "users", user.uid, "gameData", "voidBreach");
-  const profileSnap = await getDoc(profileRef);
-  const usernameKey = profileSnap.exists() ? profileSnap.data().usernameKey : null;
-
-  // Clear the Firestore records first while the Firebase session is still valid.
-  await Promise.all([deleteDoc(voteRef), deleteDoc(saveRef)]);
-  await runTransaction(db, async transaction => {
-    const fresh = await transaction.get(profileRef);
-    if (!fresh.exists()) return;
-    const key = fresh.data().usernameKey || usernameKey;
-    if (key) transaction.delete(doc(db, "usernames", key));
-    transaction.delete(profileRef);
-  });
-
+  // The Worker verifies the password, removes legacy Firestore documents with
+  // its service account, deletes the Firebase Auth identity, and cascades D1.
+  // Browser Firestore rules deliberately do not grant access to legacy profile paths.
   const token = await tokenFor(user);
   await api("/api/auth/delete", {
     method: "POST",
