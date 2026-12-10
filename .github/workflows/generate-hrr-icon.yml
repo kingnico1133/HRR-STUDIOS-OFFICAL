@@ -1,0 +1,31 @@
+name: Generate HRR iOS icon PNG
+on:
+  push:
+    branches: [main]
+    paths:
+      - "assets/hrr-studios-icon-dark.svg"
+      - ".github/workflows/generate-hrr-icon.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Convert the approved SVG artwork to a 512px PNG
+        run: |
+          npm install --no-save sharp
+          node -e "require('sharp')('assets/hrr-studios-icon-dark.svg').resize(512,512).png().toFile('assets/hrr-studios-icon.png')"
+      - name: Commit generated PNG
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/hrr-studios-icon.png
+          if ! git diff --cached --quiet; then
+            git commit -m "Generate PNG version of HRR Home Screen icon"
+            git push
+          fi
