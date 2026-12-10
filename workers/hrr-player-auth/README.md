@@ -24,16 +24,16 @@ Never paste either secret into GitHub, a chat, source files, or logs.
 
 1. Create a separate staging D1 database. Do not apply the migration to the current production database for testing.
 2. Apply the v2 D1 migration to staging.
-3. Create a new staging D1 database and replace the placeholder `database_id` in `wrangler.toml`. The supplied config deliberately uses a staging Worker name and does not point at the existing production database.
+3. Replace the placeholder `database_id` in `wrangler.toml` with the ID of that newly created staging database. The supplied config deliberately uses a staging Worker name and does not point at the existing production database.
 4. Before enabling registrations, import normalized usernames already reserved by the previous Firestore account system into `legacy_username_reservations`. This avoids collisions with any legacy accounts.
-4. Set the two secrets in the staging Worker. The Firebase service-account secret must be deliberately added to staging by the account operator; it is not copied from the current Worker.
-5. Keep `REGISTRATION_ENABLED = false` until a responsible adult operator has reviewed privacy, age, consent, retention and recovery requirements.
-6. Benchmark PBKDF2 under the actual Worker plan. The supplied Wrangler file requests a 30,000 ms CPU budget; Cloudflare documents 10 ms for Free Workers and a 30-second default for paid Standard usage. Confirm the plan and costs before deployment.
-7. Test Firebase custom-token sign-in, ID-token verification, account recovery, deletion and CORS from the exact GitHub Pages origin.
+5. Set the two secrets in the staging Worker. The Firebase service-account secret must be deliberately added to staging by the account operator; it is not copied from the current Worker.
+6. Keep `REGISTRATION_ENABLED = false` until a responsible adult operator has reviewed privacy, age, consent, retention and recovery requirements.
+7. Benchmark PBKDF2 under the actual Worker plan. The supplied Wrangler file requests a 30,000 ms CPU budget; confirm the account plan and costs before deployment.
+8. Test Firebase custom-token sign-in, ID-token verification, account recovery, deletion and CORS from the exact GitHub Pages origin.
 
 ## Local validation
 
-From this folder, run `npm test` with Node.js 20 or later. The tests cover username/password validation, the cloud-save allowlist, CORS, the registration gate, and the disabled economy API. The D1 migration and optimistic-revision SQL were separately exercised against SQLite in a temporary in-memory database.
+From this folder, run `npm test` with Node.js 20 or later. The 14-test suite covers username/password validation, the cloud-save allowlist, CORS and preflight, request content-type and size limits, route matching, the registration gate, and the disabled economy API. The current branch's GitHub Actions push and pull-request runs both passed. The D1 migration and optimistic-revision SQL were separately exercised against SQLite in a temporary in-memory database.
 
 ## API
 
