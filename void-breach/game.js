@@ -192,7 +192,7 @@ function saveToLeaderboard(score,wave,kills){
 // ── Rotate overlay ────────────────────────────────────────────────────────────
 // Studio splash logo
 const hrrLogo=new Image();
-hrrLogo.src='hrr_logo.png';
+hrrLogo.src='../assets/hrr-studios-icon-dark.svg?v=4';
 
 const rotEl=document.createElement('div');
 Object.assign(rotEl.style,{display:'none',position:'fixed',inset:'0',zIndex:'9999',
