@@ -223,9 +223,9 @@ test("account deletion signs a scoped service token and batches only legacy play
     hash: "SHA-256"
   }, true, ["sign", "verify"]);
   const privateDer = await crypto.subtle.exportKey("pkcs8", keyPair.privateKey);
-  const privatePem = "-----BEGIN PRIVATE KEY-----\\n"
+  const privatePem = "-----BEGIN PRIVATE KEY-----\n"
     + Buffer.from(privateDer).toString("base64")
-    + "\\n-----END PRIVATE KEY-----";
+    + "\n-----END PRIVATE KEY-----";
   const projectId = "hrr-studios---void-breach";
   const env = {
     FIREBASE_PROJECT_ID: projectId,
