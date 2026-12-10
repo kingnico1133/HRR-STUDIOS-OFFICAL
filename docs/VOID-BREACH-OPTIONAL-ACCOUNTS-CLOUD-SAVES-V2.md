@@ -4,6 +4,8 @@
 
 ## Product decisions
 
+- **Intended audience: 13+.** This is HRR's product target, not a legal compliance conclusion. Keep registration disabled until a responsible adult operator reviews age-screening, parental-consent, privacy, and safety requirements for the actual service.
+
 - Playing as a guest remains available. A guest save stays in that browser/device only.
 - Signing in is optional. Account creation and login use a unique username and password only; do not collect an email address and do not add Google sign-in.
 - A signed-in account gets automatic cloud saving of the current personal-record phase (stats, achievements, and preferences) and can retrieve those fields on another device. Coins, ships, weapons, and permanent upgrades remain browser-local until a separately validated, server-authoritative economy is implemented.
