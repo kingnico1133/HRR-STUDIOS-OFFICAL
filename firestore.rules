@@ -19,7 +19,7 @@ service cloud.firestore {
     }
 
     match /votes/{userId} {
-      allow read: if true;
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
         && validVote();
