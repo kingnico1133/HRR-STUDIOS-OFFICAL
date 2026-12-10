@@ -21,6 +21,10 @@ Set through Cloudflare secret management only:
 
 Never paste either secret into GitHub, a chat, source files, or logs.
 
+## Audience and release gate
+
+The planned account experience has an intended audience of **13+**. This is a product target only, not a legal determination. Keep `REGISTRATION_ENABLED = false` until a responsible adult operator has reviewed the applicable age/guardian requirements, privacy notice, retention, account recovery/deletion, and the actual deployed service. Do not add a birth-date field or collect extra identity data merely to create an age gate without that review.
+
 ## Staging-first requirements
 
 1. Create a separate staging D1 database. Do not apply the migration to the current production database for testing.
