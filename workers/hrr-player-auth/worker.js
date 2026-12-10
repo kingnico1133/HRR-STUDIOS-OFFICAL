@@ -448,7 +448,7 @@ async function makeGoogleAccessToken(env, scope) {
     exp: now + 3600
   })));
   const input = header + "." + payload;
-  const pem = service.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const pem = service.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, "");
   const key = await crypto.subtle.importKey(
     "pkcs8",
     Uint8Array.from(atob(pem), ch => ch.charCodeAt(0)),
