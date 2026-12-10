@@ -1,6 +1,31 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function validReasons(reasons) {
+      return reasons is map
+        && reasons.size() <= 3
+        && reasons.keys().hasOnly([
+          'graphics', 'weapons', 'void-forge', 'ship-skins',
+          'endless-mode', 'sound-effects', 'difficulty', 'gameplay',
+          'too-difficult', 'too-easy', 'bugs-glitches', 'controls',
+          'content', 'performance'
+        ])
+        && (!('graphics' in reasons) || reasons.graphics == true)
+        && (!('weapons' in reasons) || reasons.weapons == true)
+        && (!('void-forge' in reasons) || reasons['void-forge'] == true)
+        && (!('ship-skins' in reasons) || reasons['ship-skins'] == true)
+        && (!('endless-mode' in reasons) || reasons['endless-mode'] == true)
+        && (!('sound-effects' in reasons) || reasons['sound-effects'] == true)
+        && (!('difficulty' in reasons) || reasons.difficulty == true)
+        && (!('gameplay' in reasons) || reasons.gameplay == true)
+        && (!('too-difficult' in reasons) || reasons['too-difficult'] == true)
+        && (!('too-easy' in reasons) || reasons['too-easy'] == true)
+        && (!('bugs-glitches' in reasons) || reasons['bugs-glitches'] == true)
+        && (!('controls' in reasons) || reasons.controls == true)
+        && (!('content' in reasons) || reasons.content == true)
+        && (!('performance' in reasons) || reasons.performance == true);
+    }
+
     function validVote() {
       let data = request.resource.data;
       let reasons = data.reasons;
@@ -8,18 +33,11 @@ service cloud.firestore {
         && data.keys().hasOnly(['vote', 'reasons'])
         && data.vote is string
         && data.vote in ['like', 'dislike']
-        && reasons is map
-        && reasons.size() <= 3
-        && reasons.keys().hasOnly([
-          'graphics', 'weapons', 'void-forge', 'ship-skins',
-          'endless-mode', 'sound-effects', 'difficulty', 'gameplay',
-          'too-difficult', 'too-easy', 'bugs-glitches', 'controls',
-          'content', 'performance'
-        ]);
+        && validReasons(reasons);
     }
 
     match /votes/{userId} {
-      allow read: if true;
+      allow read: if request.auth != null && request.auth.uid == userId;
       allow create, update: if request.auth != null
         && request.auth.uid == userId
         && validVote();
