@@ -80,6 +80,22 @@
       syncButton();
     })();
   </script>
-  <script src="game.js?v=20261208-ship-expansion"></script>
+  <script type="module">
+    import { prepareGameSync } from "./hrr-game-sync.js";
+    async function bootVoidBreach() {
+      try { await prepareGameSync(); }
+      catch (error) { console.warn("[HRR cloud save] Sync setup skipped; loading the local game.", error); }
+      const gameScript = document.createElement("script");
+      gameScript.src = "game.js?v=20261209-account-sync";
+      gameScript.onerror = () => {
+        const message = document.createElement("div");
+        message.textContent = "VOID BREACH could not load. Refresh the page to try again.";
+        message.style.cssText = "position:fixed;inset:0;display:grid;place-items:center;padding:24px;background:#05090e;color:#eaf7ff;font:14px Arial,sans-serif;text-align:center;z-index:99999";
+        document.body.appendChild(message);
+      };
+      document.body.appendChild(gameScript);
+    }
+    bootVoidBreach();
+  </script>
 </body>
 </html>

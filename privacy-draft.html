@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b12">
+<title>Privacy Planning Draft — HRR Studios</title>
+<style>
+:root{color-scheme:dark;--bg:#090d13;--line:#253746;--ink:#eef6fb;--muted:#a6b6c3;--blue:#69c4ff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% 0,rgba(15,104,152,.14),transparent 38rem),var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;line-height:1.75}
+header{height:68px;border-bottom:1px solid rgba(255,255,255,.08);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100% - 900px)/2))}
+a{color:var(--blue)}header a{color:#eef6fb;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.15em}
+main{width:min(820px,calc(100% - 36px));margin:55px auto 90px}
+.eyebrow{font-size:10px;letter-spacing:.2em;font-weight:800;color:var(--blue);text-transform:uppercase}
+h1{font-size:clamp(40px,7vw,64px);line-height:1;letter-spacing:-.06em;margin:14px 0}
+.lead{color:var(--muted);font-size:16px;line-height:1.8}
+.notice{margin:25px 0;padding:17px 19px;border:1px solid #8b5f40;background:rgba(160,91,35,.1);color:#f1d4b7;font-size:13px}
+section{padding:22px 0;border-top:1px solid var(--line)}h2{font-size:21px;letter-spacing:-.03em;margin:0 0 9px}p,li{color:var(--muted);font-size:14px}ul{padding-left:22px}
+</style></head>
+<body>
+<header><a href="index.html">HRR STUDIOS</a><a href="account.html" style="letter-spacing:0;font-weight:500">Player account</a></header>
+<main>
+<div class="eyebrow">HRR STUDIOS / PRIVACY PLANNING</div>
+<h1>Privacy matters.</h1>
+<p class="lead">This page is an internal planning draft for a proposed optional username/password account system and VOID BREACH cloud saves.</p>
+<p class="lead"><strong>Status:</strong> Not effective · Not approved for publication · December 9, 2026</p>
+<div class="notice"><strong>DRAFT — DO NOT PUBLISH OR ENABLE REGISTRATION BASED ON THIS DOCUMENT.</strong> A responsible adult operator must review the actual service, applicable age and parental-consent requirements, data retention, security, operator contact details, hosting providers, and legal obligations. This draft is not legal advice or a compliance determination. Public account registration remains disabled.</div>
+<section><h2>1. Operator</h2><p>HRR Studios is the public-facing name for the proposed studio website and VOID BREACH browser game. The legally responsible operator and required contact details must be confirmed by a responsible adult before this notice is approved. The project contact address is hrrstudiosofficial@gmail.com; it is not used as a player sign-in address.</p></section>
+<section><h2>2. Guest play</h2><p>Players may play without an HRR account. Guest game progress is stored in the browser on the device being used. Clearing browser storage, using a different browser, or changing devices may remove access to guest progress. Guest data is not intended to be uploaded to an HRR account automatically.</p></section>
+<section><h2>3. Optional account information</h2><ul><li><strong>Username:</strong> a chosen account name, intended to be public if shown on future leaderboards. Players should not include their real name, school, contact details, or other identifying information.</li><li><strong>Password:</strong> processed by the HRR account service and stored as a salted password hash, not readable text.</li><li><strong>Account identifier:</strong> an internal identifier used to connect the account with its cloud save.</li><li><strong>Recovery-code records:</strong> hashes of one-time recovery codes. Recovery codes are shown only once and are used to reset a forgotten password.</li><li><strong>Cloud save:</strong> selected personal game records, achievements, and settings for signed-in players.</li><li><strong>Security data:</strong> short-lived rate-limit identifiers and basic request metadata used to protect sign-in and recovery endpoints. The design should minimize retention and must be reviewed before launch.</li></ul><p>The intended player account form does not ask for an email address and does not offer Google sign-in. The project contact email belongs to the operator, not the player.</p></section>
+<section><h2>4. Data deliberately excluded from the first cloud-save phase</h2><p>The first safe cloud-save implementation does not accept coin balances, earned-reward totals, purchased inventory, or permanent paid upgrades from the browser. These fields remain local until the game can independently validate rewards and purchases on the server. Player-submitted personal stats are not verified competition results and must not be used for a public leaderboard or rewards.</p></section>
+<section><h2>5. Authentication and security</h2><p>The planned account service uses Cloudflare Workers and D1 for username/password authentication and Firebase Authentication custom tokens for the existing Firebase-backed account features. Passwords are salted and hashed. Protected API routes require a verified Firebase ID token. Public registration is disabled by default and must remain disabled until the service has been reviewed and properly configured.</p></section>
+<section><h2>6. Data retention and deletion</h2><p>The implementation includes account deletion and one-time recovery codes, but actual retention schedules, backup retention, provider-side deletion behavior, and request handling must be confirmed by the responsible operator before this draft can become an effective notice.</p></section>
+<section><h2>7. Intended audience: 13+</h2><p>HRR Studios is planning the optional player-account feature for an intended audience of people aged 13 and older. This is a product-design target, not a legal compliance determination and not proof that a particular account flow meets age-related requirements. Before launch, a responsible adult operator must determine the applicable minimum-age rules, whether age screening or parental consent is required, how those safeguards will work, and how reports or suspected under-age accounts will be handled. Do not enable public registration until that review is complete. The account form is not intended to collect a player email address or date of birth in this draft.</p></section>
+<section><h2>8. Changes and contact</h2><p>Do not treat this draft as the final privacy notice. Questions about the project may be directed to <a href="mailto:hrrstudiosofficial@gmail.com">hrrstudiosofficial@gmail.com</a>, subject to confirmation of the responsible operator's contact procedures.</p></section>
+</main></body></html>

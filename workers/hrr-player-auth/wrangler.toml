@@ -1,0 +1,28 @@
+name = "hrr-player-auth-staging"
+main = "worker.js"
+compatibility_date = "2026-12-09"
+workers_dev = true
+
+# PBKDF2-HMAC-SHA256 uses 600,000 iterations. This CPU budget requires
+# a Workers plan that supports Standard usage-model limits. Verify the account
+# plan and benchmark before any deployment; do not reduce password hashing
+# merely to fit an unverified Free-tier CPU budget.
+[limits]
+cpu_ms = 30000
+
+[vars]
+FIREBASE_PROJECT_ID = "hrr-studios---void-breach"
+FIREBASE_WEB_API_KEY = "AIzaSyC4pdxzDUOYG72PHaXSED4oB4TsH6L4LuU"
+REGISTRATION_ENABLED = "false"
+ALLOWED_ORIGINS = "https://kingnico1133.github.io"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hrr-player-accounts-staging"
+database_id = "REPLACE_WITH_NEW_STAGING_D1_DATABASE_ID"
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

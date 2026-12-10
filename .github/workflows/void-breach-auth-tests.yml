@@ -1,0 +1,34 @@
+name: VOID BREACH account and cloud-save tests
+
+on:
+  pull_request:
+    paths:
+      - "workers/hrr-player-auth/**"
+      - "hrr-auth.js"
+      - "account.html"
+      - "void-breach/hrr-game-sync.js"
+      - "void-breach/game.js"
+      - ".github/workflows/void-breach-auth-tests.yml"
+  push:
+    branches:
+      - "feature/void-breach-optional-cloud-accounts-v2"
+
+permissions:
+  contents: read
+
+jobs:
+  worker-tests:
+    name: Worker tests (Node.js 20)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: workers/hrr-player-auth
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run Worker tests
+        run: npm test
