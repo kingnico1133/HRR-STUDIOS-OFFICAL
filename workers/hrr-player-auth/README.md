@@ -34,7 +34,7 @@ Never paste either secret into GitHub, a chat, source files, or logs.
 
 ## Local validation
 
-From this folder, run `npm test` with Node.js 20 or later. The 15-test suite covers username/password validation, the cloud-save allowlist, CORS and preflight, request content-type and size limits, route matching, the registration gate, safe legacy Firestore deletion paths, and the disabled economy API. The current branch's GitHub Actions push and pull-request runs both passed. The D1 migration and optimistic-revision SQL were separately exercised against SQLite in a temporary in-memory database.
+From this folder, run `npm test` with Node.js 20 or later. The 16-test suite covers username/password validation, the cloud-save allowlist, CORS and preflight, request content-type and size limits, route matching, the registration gate, safe legacy Firestore deletion paths, and the disabled economy API. The current branch's GitHub Actions push and pull-request runs both passed. The D1 migration and optimistic-revision SQL were separately exercised against SQLite in a temporary in-memory database.
 
 ## API
 
