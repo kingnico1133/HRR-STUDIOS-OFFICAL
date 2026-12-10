@@ -144,12 +144,13 @@ async function saveWithRevision(save, revision) {
     return putCloudSave(merged, latest.revision);
   }
 }
+let skippedUidForSession = null;
 async function reconcileAccount(uid) {
   showChip("HRR ACCOUNT · SYNCING");
   const cloud = await getCloudSave();
   const local = localSave();
   const localUid = read("vb_cloud_account_uid");
-  const skipUid = read("vb_cloud_skip_uid");
+  const skipUid = skippedUidForSession;
   if (skipUid === uid) {
     showChip("CLOUD SYNC PAUSED", "warn");
     return;
@@ -165,7 +166,7 @@ async function reconcileAccount(uid) {
         ]
       );
       if (choice !== "sync") {
-        write("vb_cloud_skip_uid", uid);
+        skippedUidForSession = uid;
         showChip("LOCAL SAVE · CLOUD PAUSED", "warn");
         return;
       }
@@ -193,7 +194,7 @@ async function reconcileAccount(uid) {
       ]
     );
     if (choice === "later") {
-      write("vb_cloud_skip_uid", uid);
+      skippedUidForSession = uid;
       showChip("LOCAL SAVE · CLOUD PAUSED", "warn");
       return;
     }
@@ -205,7 +206,7 @@ async function reconcileAccount(uid) {
   const result = await saveWithRevision(chosen, cloud.revision);
   write("vb_cloud_account_uid", uid);
   write("vb_cloud_revision", result.revision);
-  write("vb_cloud_skip_uid", "");
+  skippedUidForSession = null;
   showChip("PERSONAL RECORDS · SYNCED", "good");
 }
 let activeUid = null;
