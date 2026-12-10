@@ -105,3 +105,96 @@ test("unapproved origins cannot call the Worker from browser JavaScript", async 
   });
   assert.equal(response.status, 403);
 });
+
+
+test("cloud-save validation rejects unknown preferences and malformed achievements", () => {
+  const stats = { highScore: 0, kills: 0, bosses: 0, wins: 0, deathless: 0, bestWave: 0, endlessBest: 0 };
+  assert.throws(() => __test.validateCloudSave({
+    stats,
+    preferences: { shake: true, nums: true, fps: false, admin: true }
+  }), /unsupported-preference/);
+  assert.throws(() => __test.validateCloudSave({
+    stats,
+    achievements: ["valid_id", "../unexpected"]
+  }), /invalid-achievements/);
+  assert.throws(() => __test.validateCloudSave({
+    stats,
+    achievements: Array.from({ length: 301 }, (_, i) => "achievement_" + i)
+  }), /invalid-achievements/);
+});
+
+test("cloud-save validation normalizes safe preferences and removes duplicate achievements", () => {
+  const save = __test.validateCloudSave({
+    stats: { highScore: 7, kills: 2, bosses: 0, wins: 0, deathless: 0, bestWave: 1, endlessBest: 0 },
+    achievements: ["first_boss", "first_boss"],
+    preferences: { shake: false, nums: true, fps: true, graphicsQuality: 3, autoGraphics: false, touchAimSensitivity: 2, muted: true }
+  });
+  assert.deepEqual(save.achievements, ["first_boss"]);
+  assert.deepEqual(save.preferences, {
+    shake: false, nums: true, fps: true, graphicsQuality: 3,
+    autoGraphics: false, touchAimSensitivity: 2, muted: true
+  });
+});
+
+test("allowed-origin preflight responds with explicit CORS permissions", async () => {
+  const response = await worker.fetch(new Request("https://auth.example/api/auth/login", {
+    method: "OPTIONS",
+    headers: {
+      Origin: "https://kingnico1133.github.io",
+      "Access-Control-Request-Method": "POST",
+      "Access-Control-Request-Headers": "content-type,authorization"
+    }
+  }), { ALLOWED_ORIGINS: "https://kingnico1133.github.io" });
+  assert.equal(response.status, 204);
+  assert.equal(response.headers.get("access-control-allow-origin"), "https://kingnico1133.github.io");
+  assert.match(response.headers.get("access-control-allow-methods") || "", /POST/);
+});
+
+test("disallowed-origin preflight is rejected", async () => {
+  const response = await worker.fetch(new Request("https://auth.example/api/auth/login", {
+    method: "OPTIONS",
+    headers: { Origin: "https://unapproved.example" }
+  }), { ALLOWED_ORIGINS: "https://kingnico1133.github.io" });
+  assert.equal(response.status, 403);
+});
+
+test("registration endpoint rejects non-JSON requests before processing credentials", async () => {
+  const response = await worker.fetch(new Request("https://auth.example/api/auth/register", {
+    method: "POST",
+    headers: {
+      Origin: "https://kingnico1133.github.io",
+      "Content-Type": "text/plain"
+    },
+    body: "username=Pilot&password=not-a-json-body"
+  }), {
+    REGISTRATION_ENABLED: "true",
+    ALLOWED_ORIGINS: "https://kingnico1133.github.io"
+  });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).error, "invalid-request");
+});
+
+test("oversized JSON requests are rejected", async () => {
+  const response = await worker.fetch(new Request("https://auth.example/api/auth/register", {
+    method: "POST",
+    headers: {
+      Origin: "https://kingnico1133.github.io",
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ payload: "x".repeat(50 * 1024) })
+  }), {
+    REGISTRATION_ENABLED: "true",
+    ALLOWED_ORIGINS: "https://kingnico1133.github.io"
+  });
+  assert.equal(response.status, 413);
+  assert.equal((await response.json()).error, "request-too-large");
+});
+
+test("unsupported route and method combinations do not fall through to a write handler", async () => {
+  const response = await worker.fetch(new Request("https://auth.example/api/auth/register", {
+    method: "GET",
+    headers: { Origin: "https://kingnico1133.github.io" }
+  }), { ALLOWED_ORIGINS: "https://kingnico1133.github.io" });
+  assert.equal(response.status, 404);
+  assert.equal((await response.json()).error, "not-found");
+});
