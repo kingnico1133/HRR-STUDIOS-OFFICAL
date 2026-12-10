@@ -478,17 +478,21 @@ async function deleteLegacyFirestoreDocuments(env, account) {
   const paths = legacyFirestoreDocumentPaths(account.firebase_uid, account.username_normalized);
   const accessToken = await makeGoogleAccessToken(env, "https://www.googleapis.com/auth/datastore");
   const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/databases/(default)/documents`;
-  for (const documentPath of paths) {
-    const encodedPath = documentPath.split("/").map(encodeURIComponent).join("/");
-    const response = await fetch(base + "/" + encodedPath, {
-      method: "DELETE",
-      headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" }
-    });
-    // Missing legacy records are already in the desired deleted state.
-    if (!response.ok && response.status !== 404) {
-      throw new Error("firestore-account-cleanup-failed");
-    }
-  }
+  const writes = paths.map(documentPath => ({
+    delete: base + "/" + documentPath.split("/").map(encodeURIComponent).join("/")
+  }));
+  // Commit all legacy deletions as one Firestore batch so a failed cleanup
+  // cannot leave only some of the known player documents removed.
+  const response = await fetch(base + ":commit", {
+    method: "POST",
+    headers: {
+      Authorization: "Bearer " + accessToken,
+      "Content-Type": "application/json",
+      Accept: "application/json"
+    },
+    body: JSON.stringify({ writes })
+  });
+  if (!response.ok) throw new Error("firestore-account-cleanup-failed");
 }
 async function handleDeleteAccount(env, request) {
   const { account } = await getAuthenticatedAccount(env, request);
