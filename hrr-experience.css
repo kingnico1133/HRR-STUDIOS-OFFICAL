@@ -192,3 +192,30 @@ body:before{position:fixed!important;inset:0!important;z-index:-1!important;poin
 .hrr-theme-icon.is-changing{animation:hrr-theme-icon-morph .58s cubic-bezier(.2,.75,.2,1) both}
 @keyframes hrr-theme-icon-morph{0%{opacity:.25;transform:rotate(-100deg) scale(.45)}65%{opacity:1;transform:rotate(18deg) scale(1.2)}100%{opacity:1;transform:rotate(0) scale(1)}}
 @media(prefers-reduced-motion:reduce){:root.hrr-theme-transitioning,:root.hrr-theme-transitioning *{transition:none!important}.hrr-theme-icon.is-changing{animation:none!important}}
+
+
+/* FINAL MOTION POLISH — richer theme crossfade and calmer, cleaner motion */
+:root.hrr-theme-transitioning body:after{
+ content:"";position:fixed;inset:0;z-index:10030;pointer-events:none;
+ background:radial-gradient(ellipse at 50% 38%,rgba(111,180,225,.12),transparent 68%);
+ opacity:1;animation:hrr-theme-wash .72s cubic-bezier(.2,.75,.2,1) both;
+}
+:root[data-hrr-theme="light"].hrr-theme-transitioning body:after{
+ background:radial-gradient(ellipse at 50% 38%,rgba(255,255,255,.62),transparent 70%);
+}
+.hrr-theme-icon{filter:drop-shadow(0 0 0 transparent)}
+.hrr-theme-icon.is-changing{filter:drop-shadow(0 0 7px var(--hrr-glow,rgba(54,168,255,.3)))}
+.hrr-project-card,.game-window,.hrr-settings-panel{
+ transition:transform .48s cubic-bezier(.2,.75,.2,1),box-shadow .48s,border-color .38s,background-color .48s;
+}
+.hrr-reveal{transition-duration:.82s;transition-timing-function:cubic-bezier(.16,1,.3,1)}
+.hrr-reveal.visible{transition-delay:0ms}
+@keyframes hrr-theme-wash{
+ 0%{opacity:0;transform:scale(1.035)}
+ 24%{opacity:.9}
+ 100%{opacity:0;transform:scale(1)}
+}
+@media(prefers-reduced-motion:reduce){
+ :root.hrr-theme-transitioning body:after{animation:none;opacity:0}
+ .hrr-project-card,.game-window,.hrr-settings-panel,.hrr-reveal{transition:none!important}
+}
