@@ -24,9 +24,13 @@ let scrollQueued=false;
 function updateScroll(){const max=document.documentElement.scrollHeight-innerHeight;progressBar.style.transform="scaleX("+ (max>0?scrollY/max:0)+")";scrollQueued=false}
 window.addEventListener("scroll",()=>{if(!scrollQueued){scrollQueued=true;requestAnimationFrame(updateScroll)}},{passive:true});updateScroll();
 if(matchMedia("(hover:hover) and (pointer:fine)").matches&&!reduced()){
- let px=innerWidth/2,py=innerHeight/2,gx=px,gy=py;
- window.addEventListener("pointermove",e=>{px=e.clientX;py=e.clientY},{passive:true});
- function moveGlow(){gx+=(px-gx)*.12;gy+=(py-gy)*.12;glow.style.left=gx+"px";glow.style.top=gy+"px";requestAnimationFrame(moveGlow)}moveGlow();
+ let px=innerWidth/2,py=innerHeight/2,gx=px,gy=py,glowFrame=0;
+ const moveGlow=()=>{
+  gx+=(px-gx)*.22;gy+=(py-gy)*.22;
+  glow.style.transform="translate3d("+gx+"px,"+gy+"px,0) translate(-50%,-50%)";
+  if(Math.abs(px-gx)+Math.abs(py-gy)>.35)glowFrame=requestAnimationFrame(moveGlow);else glowFrame=0;
+ };
+ window.addEventListener("pointermove",e=>{px=e.clientX;py=e.clientY;if(!glowFrame)glowFrame=requestAnimationFrame(moveGlow)},{passive:true});
 }
 const trigger=document.createElement("button");trigger.className="hrr-settings-trigger";trigger.type="button";trigger.setAttribute("aria-label","Open experience settings");trigger.setAttribute("aria-expanded","false");trigger.textContent="⚙";document.body.appendChild(trigger);
 const panel=document.createElement("section");panel.className="hrr-settings-panel";panel.hidden=true;panel.setAttribute("aria-label","Website experience settings");panel.innerHTML='<div class="hrr-settings-head"><strong>EXPERIENCE SETTINGS</strong><button class="hrr-settings-close" type="button" aria-label="Close settings">×</button></div><div class="hrr-setting"><label for="hrr-theme"><span class="hrr-theme-icon" aria-hidden="true">☾</span> Appearance</label><select id="hrr-theme"><option value="system">System — match my device</option><option value="light">Light mode</option><option value="dark">Dark mode</option></select><small>Choose the website appearance. Your selection is saved on this device.</small></div><div class="hrr-setting"><label for="hrr-motion">Animation level</label><select id="hrr-motion"><option value="off">Off — minimal movement</option><option value="soft">Soft — subtle transitions</option><option value="cinematic">Cinematic — full experience</option></select><small>Your choice is saved on this device. Reduced-motion accessibility settings always take priority.</small></div><div class="hrr-setting"><label for="hrr-intro-mode">HRR welcome intro</label><select id="hrr-intro-mode"><option value="first">First visit only</option><option value="every">Every time I visit</option><option value="off">Never show it</option></select><small>Controls the animated HRR logo welcome screen. VOID BREACH preview remains a first-visit feature.</small></div><button class="hrr-settings-reset" type="button">Reset settings</button>';document.body.appendChild(panel);
@@ -43,16 +47,7 @@ document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!panel.hidden){open
 const revealItems=document.querySelectorAll(".project,.about,.updates,.footer,.hrr-project-card,.hrr-gallery-head,.game-window,.project-header");
 revealItems.forEach((el,i)=>{el.classList.add("hrr-reveal");el.style.setProperty("--hrr-delay",Math.min(i%5,4)*85+"ms")});
 if("IntersectionObserver"in window){const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("visible");observer.unobserve(entry.target)}}),{threshold:.08,rootMargin:"0px 0px -35px 0px"});revealItems.forEach(el=>observer.observe(el))}else revealItems.forEach(el=>el.classList.add("visible"));
-if(!reduced()&&matchMedia("(hover:hover) and (pointer:fine)").matches){
- document.querySelectorAll(".button,.btn,.primary,.hrr-settings-trigger").forEach(el=>{
-  el.addEventListener("pointermove",e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;const strength=el.classList.contains("hrr-settings-trigger")?5:8;el.style.setProperty("--hrr-mx",(x*strength)+"px");el.style.setProperty("--hrr-my",(y*strength)+"px")});
-  el.addEventListener("pointerleave",()=>{el.style.setProperty("--hrr-mx","0px");el.style.setProperty("--hrr-my","0px")});
- });
- document.querySelectorAll(".hrr-project-card,.game-window").forEach(card=>{
-  card.addEventListener("pointermove",e=>{const r=card.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;card.style.setProperty("--spot-x",(x*100)+"%");card.style.setProperty("--spot-y",(y*100)+"%");if(settings.motion==="cinematic"){card.style.transform="perspective(900px) rotateX("+((.5-y)*3)+"deg) rotateY("+((x-.5)*4)+"deg) translateY(-4px)"}});
-  card.addEventListener("pointerleave",()=>{card.style.transform="";card.style.setProperty("--spot-x","50%");card.style.setProperty("--spot-y","50%")});
- });
-}
+// Pointer tilt and magnetic hover are handled once by hrr-premium.js.
 const wipe=document.createElement("div");wipe.className="hrr-page-wipe";wipe.setAttribute("aria-hidden","true");document.body.appendChild(wipe);
 document.addEventListener("click",e=>{const link=e.target.closest("a");if(!link||reduced()||settings.motion==="off"||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;const href=link.getAttribute("href");if(!href||href.startsWith("#")||href.startsWith("mailto:")||href.startsWith("tel:")||link.target==="_blank"||link.hasAttribute("download"))return;let url;try{url=new URL(href,location.href)}catch(_){return}if(url.origin!==location.origin||url.pathname===location.pathname&&url.hash)return;e.preventDefault();wipe.classList.add("active");setTimeout(()=>location.href=url.href,230)});
 sync();
