@@ -198,3 +198,18 @@ test("unsupported route and method combinations do not fall through to a write h
   assert.equal(response.status, 404);
   assert.equal((await response.json()).error, "not-found");
 });
+
+
+test("account deletion uses a fixed allowlist of legacy Firestore document paths", () => {
+  assert.deepEqual(
+    __test.legacyFirestoreDocumentPaths("hrr_0123456789abcdef0123456789abcdef", "pilot_01"),
+    [
+      "votes/hrr_0123456789abcdef0123456789abcdef",
+      "users/hrr_0123456789abcdef0123456789abcdef/gameData/voidBreach",
+      "users/hrr_0123456789abcdef0123456789abcdef",
+      "usernames/pilot_01"
+    ]
+  );
+  assert.throws(() => __test.legacyFirestoreDocumentPaths("bad/path", "pilot_01"), /invalid-account-identity/);
+  assert.throws(() => __test.legacyFirestoreDocumentPaths("hrr_validuid", "bad/name"), /invalid-account-identity/);
+});
