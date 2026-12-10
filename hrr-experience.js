@@ -13,7 +13,7 @@ const reduced=()=>window.matchMedia&&window.matchMedia("(prefers-reduced-motion:
 function persist(){try{localStorage.setItem(KEY,JSON.stringify(settings))}catch(e){}}
 function apply(){root.dataset.hrrMotion=reduced()?"off":settings.motion;applyTheme();persist()}
 const colorScheme=window.matchMedia("(prefers-color-scheme: light)");
-function applyTheme(){const effective=settings.theme==="system"?(colorScheme.matches?"light":"dark"):settings.theme;root.dataset.hrrTheme=effective;root.dataset.hrrThemeChoice=settings.theme;}
+function applyTheme(){const effective=settings.theme==="system"?(colorScheme.matches?"light":"dark"):settings.theme;root.dataset.hrrTheme=effective;root.dataset.hrrThemeChoice=settings.theme;document.documentElement.style.colorScheme=effective;const meta=document.querySelector('meta[name="theme-color"]');if(meta)meta.setAttribute("content",effective==="light"?"#f2f4f7":"#09090b");}
 if(colorScheme.addEventListener)colorScheme.addEventListener("change",()=>{if(settings.theme==="system")applyTheme()});else if(colorScheme.addListener)colorScheme.addListener(()=>{if(settings.theme==="system")applyTheme()});
 apply();
 const atmosphere=document.createElement("div");atmosphere.className="hrr-atmosphere";atmosphere.setAttribute("aria-hidden","true");atmosphere.innerHTML='<i class="hrr-orb one"></i><i class="hrr-orb two"></i><i class="hrr-grain"></i>';document.body.prepend(atmosphere);
