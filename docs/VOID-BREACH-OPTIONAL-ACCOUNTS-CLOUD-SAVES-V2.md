@@ -30,7 +30,7 @@ The following source has been added on branch `feature/void-breach-optional-clou
 - A username/password account page with registration disabled unless the Worker health endpoint explicitly reports registration enabled.
 - A non-effective privacy planning draft.
 - Game bootstrap and personal-record sync. It syncs personal stats, achievements, and settings only. Coins, ships, weapons, and permanent upgrades remain local and are not transferred between devices.
-- A 14-test Node suite for Worker input validation, password/username validation, registration gating, CORS preflight, request-size/content-type handling, route matching, and disabled economy routes. A GitHub Actions workflow runs the suite on relevant pull-request changes.
+- A 16-test Node suite for Worker input validation, password/username validation, registration gating, CORS preflight, request-size/content-type handling, route matching, and disabled economy routes. A GitHub Actions workflow runs the suite on relevant pull-request changes.
 
 The cloud-save endpoint uses revisioned writes. The initial insert is only allowed at revision 0; later writes use an `UPDATE ... WHERE revision = expectedRevision` check. This prevents accidental last-write-wins overwrites when two devices update the same account at once.
 
