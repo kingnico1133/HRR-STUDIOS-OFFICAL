@@ -28,12 +28,12 @@ jobs:
           let failures = 0;
           for (const file of htmlFiles) {
             const html = fs.readFileSync(file, 'utf8');
-            const ids = [...html.matchAll(/\\bid=["']([^"']+)["']/g)].map(x => x[1]);
+            const ids = [...html.matchAll(/\bid=["']([^"']+)["']/g)].map(x => x[1]);
             const duplicates = [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
             if (duplicates.length) { console.error(file + ': duplicate IDs: ' + duplicates.join(', ')); failures++; }
-            for (const match of html.matchAll(/\\b(?:href|src)=["']([^"']+)["']/g)) {
+            for (const match of html.matchAll(/\b(?:href|src)=["']([^"']+)["']/g)) {
               const ref = match[1];
-              if (!ref || /^(?:[a-z]+:|\\/\\/|#|data:|javascript:)/i.test(ref)) continue;
+              if (!ref || /^(?:[a-z]+:|\/\/|#|data:|javascript:)/i.test(ref)) continue;
               const target = ref.split(/[?#]/)[0];
               if (!target) continue;
               const resolved = path.posix.normalize(path.posix.join(path.posix.dirname(file), decodeURIComponent(target)));
@@ -42,19 +42,19 @@ jobs:
               }
             }
             let inlineIndex = 0;
-            for (const script of html.matchAll(/<script\\b[^>]*>([\\s\\S]*?)<\\/script>/gi)) {
+            for (const script of html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)) {
               const source = script[1].trim();
               if (!source) continue;
               const temp = path.join('/tmp', 'hrr-inline-' + path.basename(file) + '-' + inlineIndex++ + '.js');
               fs.writeFileSync(temp, source);
               const check = spawnSync(process.execPath, ['--check', temp], { encoding: 'utf8' });
-              if (check.status !== 0) { console.error(file + ': inline script syntax error\\n' + check.stderr); failures++; }
+              if (check.status !== 0) { console.error(file + ': inline script syntax error\n' + check.stderr); failures++; }
             }
           }
           const page = fs.readFileSync('void-breach.html', 'utf8');
           const rules = fs.readFileSync('firestore.rules', 'utf8');
           if (page.includes('signInAnonymously')) { console.error('Ratings must not create anonymous accounts.'); failures++; }
-          if (/allow\\s+read\\s*:\\s*if\\s+true\\s*;/.test(rules)) { console.error('Vote documents must not be publicly readable.'); failures++; }
+          if (/allow\s+read\s*:\s*if\s+true\s*;/.test(rules)) { console.error('Vote documents must not be publicly readable.'); failures++; }
           if (failures) process.exit(1);
           console.log('HRR static quality checks passed.');
           NODE
