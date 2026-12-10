@@ -412,6 +412,84 @@ async function handleVerifyPassword(env, request) {
   if (!safeEqual(actual, account.password_hash)) return error("invalid-credentials", 401);
   return json({ valid: true });
 }
+function legacyFirestoreDocumentPaths(firebaseUid, usernameKey) {
+  if (typeof firebaseUid !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(firebaseUid)) {
+    throw new Error("invalid-account-identity");
+  }
+  if (typeof usernameKey !== "string" || !/^[a-z0-9_]{3,16}$/.test(usernameKey)) {
+    throw new Error("invalid-account-identity");
+  }
+  // These are the only legacy per-player documents created by the previous
+  // account/voting flow. Firestore document deletion does not cascade, so the
+  // nested game save is listed separately from its parent user document.
+  return [
+    `votes/${firebaseUid}`,
+    `users/${firebaseUid}/gameData/voidBreach`,
+    `users/${firebaseUid}`,
+    `usernames/${usernameKey}`
+  ];
+}
+async function makeGoogleAccessToken(env, scope) {
+  if (!env.FIREBASE_SERVICE_ACCOUNT_JSON || !env.FIREBASE_PROJECT_ID) {
+    throw new Error("firebase-service-account-not-configured");
+  }
+  const service = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  if (!service.client_email || !service.private_key || !service.project_id ||
+      service.project_id !== env.FIREBASE_PROJECT_ID) {
+    throw new Error("firebase-service-account-invalid");
+  }
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(encoder.encode(JSON.stringify({ alg: "RS256", typ: "JWT" })));
+  const payload = b64url(encoder.encode(JSON.stringify({
+    iss: service.client_email,
+    scope,
+    aud: "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600
+  })));
+  const input = header + "." + payload;
+  const pem = service.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g, "");
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    Uint8Array.from(atob(pem), ch => ch.charCodeAt(0)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, encoder.encode(input));
+  const assertion = input + "." + b64url(signature);
+  const form = new URLSearchParams({
+    grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+    assertion
+  });
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
+    body: form.toString()
+  });
+  if (!response.ok) throw new Error("google-access-token-failed");
+  const result = await response.json();
+  if (typeof result.access_token !== "string" || !result.access_token) {
+    throw new Error("google-access-token-failed");
+  }
+  return result.access_token;
+}
+async function deleteLegacyFirestoreDocuments(env, account) {
+  const paths = legacyFirestoreDocumentPaths(account.firebase_uid, account.username_normalized);
+  const accessToken = await makeGoogleAccessToken(env, "https://www.googleapis.com/auth/datastore");
+  const base = `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/databases/(default)/documents`;
+  for (const documentPath of paths) {
+    const encodedPath = documentPath.split("/").map(encodeURIComponent).join("/");
+    const response = await fetch(base + "/" + encodedPath, {
+      method: "DELETE",
+      headers: { Authorization: "Bearer " + accessToken, Accept: "application/json" }
+    });
+    // Missing legacy records are already in the desired deleted state.
+    if (!response.ok && response.status !== 404) {
+      throw new Error("firestore-account-cleanup-failed");
+    }
+  }
+}
 async function handleDeleteAccount(env, request) {
   const { account } = await getAuthenticatedAccount(env, request);
   const body = await parseJson(request);
@@ -421,6 +499,9 @@ async function handleDeleteAccount(env, request) {
   const actual = await passwordHash(body.password, fromHex(account.password_salt), Number(account.password_iterations));
   if (!safeEqual(actual, account.password_hash)) return error("invalid-credentials", 401);
   if (!env.FIREBASE_WEB_API_KEY) return error("account-deletion-not-configured", 503);
+  // Clean up old Firestore player records using the Worker service account.
+  // The browser is intentionally not allowed to read/write these legacy paths.
+  await deleteLegacyFirestoreDocuments(env, account);
   const token = (request.headers.get("authorization") || "").slice(7);
   const response = await fetch(
     "https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + encodeURIComponent(env.FIREBASE_WEB_API_KEY),
@@ -481,8 +562,12 @@ export default {
       return addCors(error("not-found", 404), cors);
     } catch (e) {
       if (e.message === "rate-limit-secret-missing" || e.message === "firebase-service-account-not-configured" ||
-          e.message === "firebase-service-account-invalid" || e.message === "firebase-project-mismatch") {
+          e.message === "firebase-service-account-invalid" || e.message === "firebase-project-mismatch" ||
+          e.message === "google-access-token-failed") {
         return addCors(error("service-not-configured", 503), cors);
+      }
+      if (e.message === "firestore-account-cleanup-failed") {
+        return addCors(error("account-deletion-failed", 502), cors);
       }
       if (e.message === "not-authenticated" || e.message === "invalid-auth-token" ||
           e.message === "unknown-auth-key" || e.message === "account-not-found") {
@@ -502,4 +587,4 @@ function addCors(response, headers) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers: combined });
 }
 
-export const __test = { normalizedUsername, validPassword, validateCloudSave, b64url, fromB64url };
+export const __test = { normalizedUsername, validPassword, validateCloudSave, b64url, fromB64url, legacyFirestoreDocumentPaths };
