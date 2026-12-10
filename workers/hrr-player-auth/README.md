@@ -8,6 +8,7 @@
 - Passwords are stored as per-account salted PBKDF2-HMAC-SHA256 hashes (600,000 iterations).
 - Firebase custom tokens are minted server-side using the existing `FIREBASE_SERVICE_ACCOUNT_JSON` secret. The secret is never committed.
 - Firebase ID tokens are verified by the Worker before account or cloud-save access.
+- Account deletion uses the Worker service account to remove a fixed allowlist of legacy Firestore player documents in one batch, then deletes the Firebase Auth identity and D1 account. Browser Firestore rules do not grant access to those legacy profile paths.
 - One-time recovery codes are displayed once and stored as salted SHA-256 hashes. They have high random entropy and are single use.
 - Public registration is disabled by default through `REGISTRATION_ENABLED = false`.
 - Cloud saves include personal stats, achievements and preferences only. They exclude bank, coin rewards, purchased inventory and permanent paid upgrades.
@@ -15,7 +16,7 @@
 ## Required secrets (not in Git)
 
 Set through Cloudflare secret management only:
-- `FIREBASE_SERVICE_ACCOUNT_JSON`: the service-account JSON already bound to the current Worker.
+- `FIREBASE_SERVICE_ACCOUNT_JSON`: a service-account JSON configured only as a Worker secret. For staging account deletion, confirm it has permission to delete the known legacy Firestore documents through the Firestore API.
 - `RATE_LIMIT_SECRET`: a new random secret used to HMAC short-lived rate-limit buckets.
 
 Never paste either secret into GitHub, a chat, source files, or logs.
@@ -29,7 +30,7 @@ Never paste either secret into GitHub, a chat, source files, or logs.
 5. Set the two secrets in the staging Worker. The Firebase service-account secret must be deliberately added to staging by the account operator; it is not copied from the current Worker.
 6. Keep `REGISTRATION_ENABLED = false` until a responsible adult operator has reviewed privacy, age, consent, retention and recovery requirements.
 7. Benchmark PBKDF2 under the actual Worker plan. The supplied Wrangler file requests a 30,000 ms CPU budget; confirm the account plan and costs before deployment.
-8. Test Firebase custom-token sign-in, ID-token verification, account recovery, deletion and CORS from the exact GitHub Pages origin.
+8. Confirm the staging service account has the required Firestore document-delete permission, then test Firebase custom-token sign-in, ID-token verification, account recovery, deletion (with and without legacy docs), and CORS from the exact GitHub Pages origin.
 
 ## Local validation
 
@@ -44,7 +45,7 @@ From this folder, run `npm test` with Node.js 20 or later. The 14-test suite cov
 - `GET /api/auth/me` — requires Firebase ID token.
 - `POST /api/auth/change-password` — requires Firebase ID token and current password.
 - `POST /api/auth/verify-password` — verifies the current password before the browser starts account deletion.
-- `POST /api/auth/delete` — requires Firebase ID token and current password.
+- `POST /api/auth/delete` — requires Firebase ID token and current password; Worker-side Firestore cleanup requires the service account's datastore delete permission.
 - `GET /api/game/save` — requires Firebase ID token.
 - `PUT /api/game/save` — requires Firebase ID token and optimistic revision.
 
