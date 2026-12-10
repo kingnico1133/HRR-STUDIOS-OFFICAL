@@ -2,6 +2,10 @@
 "use strict";
 const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const fine=window.matchMedia("(hover:hover) and (pointer:fine)").matches;
+let motionMode="cinematic";
+try{const saved=JSON.parse(localStorage.getItem("hrr-experience-v1")||"{}");if(["off","soft","cinematic"].includes(saved.motion))motionMode=saved.motion}catch(_){}
+const motionEnabled=!reduced&&motionMode!=="off";
+const cinematicMotion=motionEnabled&&motionMode==="cinematic";
 const firstKey="hrr-premium-first-visit-v1";
 let firstVisit=false, introMode="first";
 try{firstVisit=!localStorage.getItem(firstKey);if(firstVisit)localStorage.setItem(firstKey,"1");const saved=JSON.parse(localStorage.getItem("hrr-experience-v1")||"{}");if(["first","every","off"].includes(saved.intro))introMode=saved.intro}catch(e){firstVisit=true}
@@ -14,7 +18,7 @@ if(gameWindow&&(introMode==="every"||(introMode==="first"&&firstVisit))){
  window.setTimeout(finish,reduced?900:2700);
  intro.addEventListener("click",finish,{once:true});
 }
-if(fine&&!reduced){
+if(fine&&cinematicMotion){
  const cursor=document.createElement("div");cursor.className="hrr-cursor";cursor.innerHTML='<div class="hrr-cursor-aura"></div><div class="hrr-cursor-ring"></div><div class="hrr-cursor-dot"></div><span class="hrr-cursor-label" aria-hidden="true"></span>';document.body.appendChild(cursor);
  let tx=innerWidth/2,ty=innerHeight/2,x=tx,y=ty,raf=0;
  const render=()=>{x+=(tx-x)*.19;y+=(ty-y)*.19;cursor.style.transform="translate3d("+x+"px,"+y+"px,0)";if(Math.abs(tx-x)+Math.abs(ty-y)>.08)raf=requestAnimationFrame(render);else raf=0};
@@ -38,8 +42,10 @@ document.addEventListener("keydown",e=>{if(e.key.length!==1)return;const now=Dat
 const mark=document.querySelector(".brand-mark,.wordmark .mark");
 if(mark){let taps=0,timer;mark.addEventListener("click",e=>{taps++;clearTimeout(timer);timer=setTimeout(()=>taps=0,1200);if(taps>=5){e.preventDefault();taps=0;revealEgg()}})}
 document.querySelectorAll(".hero h1,.hrr-gallery h2,.project h2,.about h2,h1").forEach((el,i)=>{el.classList.add("hrr-headline-reveal");el.style.setProperty("--headline-delay",Math.min(i,4)*120+"ms")});
-const headlineObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-in");headlineObserver.unobserve(entry.target)}}),{threshold:.15});
-document.querySelectorAll(".hrr-headline-reveal").forEach(el=>headlineObserver.observe(el));
+if(motionEnabled&&"IntersectionObserver"in window){
+ const headlineObserver=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add("is-in");headlineObserver.unobserve(entry.target)}}),{threshold:.15});
+ document.querySelectorAll(".hrr-headline-reveal").forEach(el=>headlineObserver.observe(el));
+}else document.querySelectorAll(".hrr-headline-reveal").forEach(el=>el.classList.add("is-in"));
 const wipe=document.createElement("div");wipe.className="hrr-page-wipe";wipe.setAttribute("aria-hidden","true");document.body.appendChild(wipe);
-document.addEventListener("click",e=>{const a=e.target.closest("a");if(!a||reduced||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==="_blank"||a.hasAttribute("download"))return;const href=a.getAttribute("href");if(!href||href.startsWith("#")||href.startsWith("mailto:")||href.startsWith("tel:"))return;let u;try{u=new URL(href,location.href)}catch(_){return}if(u.origin!==location.origin||u.pathname===location.pathname)return;e.preventDefault();wipe.classList.add("active");setTimeout(()=>location.href=u.href,260)});
+document.addEventListener("click",e=>{const a=e.target.closest("a");if(!a||!motionEnabled||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==="_blank"||a.hasAttribute("download"))return;const href=a.getAttribute("href");if(!href||href.startsWith("#")||href.startsWith("mailto:")||href.startsWith("tel:"))return;let u;try{u=new URL(href,location.href)}catch(_){return}if(u.origin!==location.origin||u.pathname===location.pathname)return;e.preventDefault();wipe.classList.add("active");setTimeout(()=>location.href=u.href,260)});
 })();
