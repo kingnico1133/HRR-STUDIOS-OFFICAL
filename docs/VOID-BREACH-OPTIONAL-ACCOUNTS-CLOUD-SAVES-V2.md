@@ -6,7 +6,7 @@
 
 - Playing as a guest remains available. A guest save stays in that browser/device only.
 - Signing in is optional. Account creation and login use a unique username and password only; do not collect an email address and do not add Google sign-in.
-- A signed-in account gets automatic cloud saving and can retrieve its save on another device.
+- A signed-in account gets automatic cloud saving of the current personal-record phase (stats, achievements, and preferences) and can retrieve those fields on another device. Coins, ships, weapons, and permanent upgrades remain browser-local until a separately validated, server-authoritative economy is implemented.
 - Manual save-file export/import is removed only after cloud saving and guest-to-account migration have been implemented and tested.
 - Do not introduce an arbitrary coin-balance cap. Reject malformed/negative values, but do not solve the exploit by imposing a guessed maximum.
 - Never silently overwrite a guest save with an empty cloud save, or a cloud save with a local save. Conflicts require an explicit, clearly explained choice.
@@ -30,7 +30,7 @@ The following source has been added on branch `feature/void-breach-optional-clou
 - A username/password account page with registration disabled unless the Worker health endpoint explicitly reports registration enabled.
 - A non-effective privacy planning draft.
 - Game bootstrap and personal-record sync. It syncs personal stats, achievements, and settings only. Coins, ships, weapons, and permanent upgrades remain local and are not transferred between devices.
-- Node test cases for the Worker’s input allowlists, password/username validation, registration gate, CORS and disabled economy routes.
+- A 14-test Node suite for Worker input validation, password/username validation, registration gating, CORS preflight, request-size/content-type handling, route matching, and disabled economy routes. A GitHub Actions workflow runs the suite on relevant pull-request changes.
 
 The cloud-save endpoint uses revisioned writes. The initial insert is only allowed at revision 0; later writes use an `UPDATE ... WHERE revision = expectedRevision` check. This prevents accidental last-write-wins overwrites when two devices update the same account at once.
 
