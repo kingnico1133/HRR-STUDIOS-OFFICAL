@@ -10,7 +10,7 @@
   "theme_color": "#070708",
   "icons": [
     {
-      "src": "./assets/hrr-studios-icon-dark.svg?v=6",
+      "src": "./assets/hrr-studios-icon-dark.svg?v=7",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
