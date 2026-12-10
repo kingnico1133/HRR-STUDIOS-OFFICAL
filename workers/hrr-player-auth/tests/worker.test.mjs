@@ -213,3 +213,77 @@ test("account deletion uses a fixed allowlist of legacy Firestore document paths
   assert.throws(() => __test.legacyFirestoreDocumentPaths("bad/path", "pilot_01"), /invalid-account-identity/);
   assert.throws(() => __test.legacyFirestoreDocumentPaths("hrr_validuid", "bad/name"), /invalid-account-identity/);
 });
+
+
+test("account deletion signs a scoped service token and batches only legacy player records", async () => {
+  const keyPair = await crypto.subtle.generateKey({
+    name: "RSASSA-PKCS1-v1_5",
+    modulusLength: 2048,
+    publicExponent: Uint8Array.of(1, 0, 1),
+    hash: "SHA-256"
+  }, true, ["sign", "verify"]);
+  const privateDer = await crypto.subtle.exportKey("pkcs8", keyPair.privateKey);
+  const privatePem = "-----BEGIN PRIVATE KEY-----\\n"
+    + Buffer.from(privateDer).toString("base64")
+    + "\\n-----END PRIVATE KEY-----";
+  const projectId = "hrr-studios---void-breach";
+  const env = {
+    FIREBASE_PROJECT_ID: projectId,
+    FIREBASE_SERVICE_ACCOUNT_JSON: JSON.stringify({
+      project_id: projectId,
+      client_email: "worker-test@example.iam.gserviceaccount.com",
+      private_key: privatePem
+    })
+  };
+  const previousFetch = globalThis.fetch;
+  let commitRequest = null;
+  globalThis.fetch = async (url, options = {}) => {
+    const target = String(url);
+    if (target === "https://oauth2.googleapis.com/token") {
+      assert.equal(options.method, "POST");
+      const form = new URLSearchParams(options.body);
+      assert.equal(form.get("grant_type"), "urn:ietf:params:oauth:grant-type:jwt-bearer");
+      const jwt = form.get("assertion").split(".");
+      assert.equal(jwt.length, 3);
+      const claims = JSON.parse(Buffer.from(jwt[1], "base64url").toString("utf8"));
+      assert.equal(claims.iss, "worker-test@example.iam.gserviceaccount.com");
+      assert.equal(claims.scope, "https://www.googleapis.com/auth/datastore");
+      assert.equal(claims.aud, "https://oauth2.googleapis.com/token");
+      const valid = await crypto.subtle.verify(
+        "RSASSA-PKCS1-v1_5",
+        keyPair.publicKey,
+        Buffer.from(jwt[2], "base64url"),
+        new TextEncoder().encode(jwt[0] + "." + jwt[1])
+      );
+      assert.equal(valid, true);
+      return new Response(JSON.stringify({ access_token: "staging-access-token" }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    if (target.endsWith("/documents:commit")) {
+      commitRequest = { url: target, options };
+      return new Response(JSON.stringify({ writeResults: [] }), {
+        status: 200, headers: { "Content-Type": "application/json" }
+      });
+    }
+    throw new Error("Unexpected network request: " + target);
+  };
+  try {
+    await __test.deleteLegacyFirestoreDocuments(env, {
+      firebase_uid: "hrr_0123456789abcdef0123456789abcdef",
+      username_normalized: "pilot_01"
+    });
+  } finally {
+    globalThis.fetch = previousFetch;
+  }
+  assert.ok(commitRequest);
+  assert.equal(commitRequest.options.method, "POST");
+  assert.equal(commitRequest.options.headers.Authorization, "Bearer staging-access-token");
+  const payload = JSON.parse(commitRequest.options.body);
+  assert.equal(payload.writes.length, 4);
+  const names = payload.writes.map(write => write.delete);
+  assert.ok(names.some(name => name.endsWith("/votes/hrr_0123456789abcdef0123456789abcdef")));
+  assert.ok(names.some(name => name.endsWith("/users/hrr_0123456789abcdef0123456789abcdef/gameData/voidBreach")));
+  assert.ok(names.some(name => name.endsWith("/users/hrr_0123456789abcdef0123456789abcdef")));
+  assert.ok(names.some(name => name.endsWith("/usernames/pilot_01")));
+});
