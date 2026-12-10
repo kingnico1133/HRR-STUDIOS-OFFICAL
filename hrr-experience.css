@@ -172,3 +172,23 @@ body:before{position:fixed!important;inset:0!important;z-index:-1!important;poin
 :root[data-hrr-theme="light"] .window-top,:root[data-hrr-theme="light"] .window-bottom{color:#a9c5dc!important}
 :root[data-hrr-theme="light"] .game-window{background:#050506!important}
 @media(max-width:650px){:root[data-hrr-theme="light"] .nav-links{background:rgba(247,249,252,.98)!important}}
+
+
+/* Smooth color transition between light and dark appearance */
+:root.hrr-theme-transitioning,:root.hrr-theme-transitioning body,:root.hrr-theme-transitioning body:before,
+:root.hrr-theme-transitioning .header,:root.hrr-theme-transitioning header,
+:root.hrr-theme-transitioning .project,:root.hrr-theme-transitioning .about,
+:root.hrr-theme-transitioning .updates,:root.hrr-theme-transitioning .footer,
+:root.hrr-theme-transitioning footer,:root.hrr-theme-transitioning .hrr-project-card,
+:root.hrr-theme-transitioning .hrr-settings-trigger,:root.hrr-theme-transitioning .hrr-settings-panel,
+:root.hrr-theme-transitioning .hrr-settings-panel *,:root.hrr-theme-transitioning .nav-links,
+:root.hrr-theme-transitioning .nav-links a,:root.hrr-theme-transitioning .brand-name,
+:root.hrr-theme-transitioning .hero h1,:root.hrr-theme-transitioning .hero-copy,
+:root.hrr-theme-transitioning .project-copy,:root.hrr-theme-transitioning .about-copy,
+:root.hrr-theme-transitioning .updates p,:root.hrr-theme-transitioning .hrr-gallery-intro{
+ transition:background-color .62s cubic-bezier(.2,.75,.2,1),color .62s cubic-bezier(.2,.75,.2,1),border-color .62s cubic-bezier(.2,.75,.2,1),box-shadow .62s cubic-bezier(.2,.75,.2,1)!important;
+}
+.hrr-theme-icon{display:inline-grid;place-items:center;width:19px;height:19px;margin-right:5px;vertical-align:-3px;color:var(--hrr-blue-bright);font-size:18px;transform-origin:center;transition:transform .42s cubic-bezier(.2,.75,.2,1),color .5s,opacity .25s}
+.hrr-theme-icon.is-changing{animation:hrr-theme-icon-morph .58s cubic-bezier(.2,.75,.2,1) both}
+@keyframes hrr-theme-icon-morph{0%{opacity:.25;transform:rotate(-100deg) scale(.45)}65%{opacity:1;transform:rotate(18deg) scale(1.2)}100%{opacity:1;transform:rotate(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){:root.hrr-theme-transitioning,:root.hrr-theme-transitioning *{transition:none!important}.hrr-theme-icon.is-changing{animation:none!important}}
