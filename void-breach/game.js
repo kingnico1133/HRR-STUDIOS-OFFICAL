@@ -13,7 +13,7 @@ const STORE={
   getItem(k){try{return localStorage.getItem(k);}catch(e){return null;}},
   setItem(k,v){try{localStorage.setItem(k,String(v));}catch(e){}},
   removeItem(k){try{localStorage.removeItem(k);}catch(e){}},
-  clear(){try{localStorage.clear();}catch(e){}},
+  clear(){try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith('vb_'))localStorage.removeItem(key);}}catch(e){}},
 };
 canvas.width=W; canvas.height=H;
 
@@ -2088,7 +2088,7 @@ class Game{
 
   run(){
     let last=0;
-    const loop=ts=>{const raw=(ts-last)/1000,dt=Math.min(raw,.05);last=ts;this._rawdt=raw;
+    const loop=ts=>{if(document.hidden){last=ts;requestAnimationFrame(loop);return;}const raw=last?(ts-last)/1000:0,dt=Math.min(raw,.05);last=ts;this._rawdt=raw;
       if((this.state===ST.PLAY||this.state===ST.BOSS)&&!this.paused&&!document.hidden)this._runT=(this._runT||0)+raw;
       if(AUTO&&this.state===ST.PLAY&&!this.paused&&this.waveTrans<=0&&!document.hidden){
         if(raw>.1){this._as=0;this._an=0;}
