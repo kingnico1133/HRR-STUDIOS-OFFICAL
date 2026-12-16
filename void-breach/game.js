@@ -2194,6 +2194,7 @@ function vbDownloadBackup(label){
 }
 let vbCloudUid=null,vbCloudTimer=null,vbCloudSaving=false,vbCloudPending=false,vbCloudLoading=false,vbCloudSignature='',vbCloudStatus='Local save is active on this device. Guest play stays on this device; verified email sign-in on HRR Studios enables private cloud sync.';
 function vbCloudSetStatus(text){vbCloudStatus=text;const live=document.getElementById('vb-save-status');if(live)live.textContent=text;const node=document.getElementById('vb-sm-status');if(node&&document.getElementById('vb-save-manager')?.classList.contains('open'))node.textContent=text;}
+function vbCloudErrorMessage(error,action){const code=error&&error.code||'';if(code==='permission-denied')return 'Cloud '+action+' was denied. Confirm your email is verified, then sign out and back in. Your device save is still here.';if(code==='unauthenticated')return 'Your sign-in expired. Sign out and back in to reconnect cloud saves. Your device save is still here.';if(code==='unavailable'||code==='deadline-exceeded'||code==='network-request-failed')return 'Cloud '+action+' could not reach Firebase. Check your internet connection; your device save is still here.';if(code==='resource-exhausted')return 'This save is too large for cloud storage. Your device save is still here.';return 'Cloud '+action+' failed ('+(code||'unknown error')+'). Your device save is still here; leave the game open and try again.';}
 function vbCollectCloudData(){
   persist();saveAch();saveOpt();STORE.setItem('vb_hs',String(HS||0));STORE.setItem('vb_lb',JSON.stringify(leaderboard||[]));
   const data={};VB_BACKUP_KEYS.forEach(k=>{const v=STORE.getItem(k);if(v!==null)data[k]=v;});if(!data.vb_save)data.vb_save=JSON.stringify(SAVE);return data;
@@ -2230,16 +2231,16 @@ async function vbCloudFlush(){
   const data=vbCollectCloudData(),signature=vbCloudDataSignature(data);if(signature===vbCloudSignature){vbCloudSetStatus('Cloud save is up to date.');return;}clearTimeout(vbCloudTimer);vbCloudTimer=null;
   vbCloudSaving=true;vbCloudSetStatus('Saving progress to your private cloud save…');
   try{await parent.__hrrWriteCloudGameSave(vbCloudUid,data);vbCloudSignature=signature;localStorage.setItem('vb_cloud_last_synced',String(Date.now()));vbCloudSetStatus('Cloud save is up to date.');}
-  catch(error){console.error('[VOID BREACH cloud save]',error);vbCloudSetStatus('Cloud sync could not finish. Your progress is still saved on this device; it will retry after your next change.');}
+  catch(error){console.error('[VOID BREACH cloud save]',error);vbCloudSetStatus(vbCloudErrorMessage(error,'save'));}
   finally{vbCloudSaving=false;if(vbCloudPending){vbCloudPending=false;vbScheduleCloudSave(500);}}
 }
 function vbScheduleCloudSave(delay=8000){if(!vbCloudUid||vbCloudLoading)return;clearTimeout(vbCloudTimer);vbCloudTimer=setTimeout(vbCloudFlush,delay);}
 window.addEventListener('vb-local-save-change',()=>{if(vbCloudUid){vbCloudSetStatus('Progress saved on this device. Cloud sync is queued.');vbScheduleCloudSave();}else vbCloudSetStatus('Progress saved on this device. Guest / signed-out play does not sync to the cloud; use a verified email account on HRR Studios to enable private sync.');});
 window.addEventListener('pagehide',()=>{if(vbCloudUid)vbCloudFlush();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&vbCloudUid)vbCloudFlush();});
-window.__vbCloudAuthChanged=async function(uid){
-  if(uid===vbCloudUid)return;clearTimeout(vbCloudTimer);vbCloudTimer=null;vbCloudUid=uid||null;vbCloudSignature='';
-  if(!vbCloudUid){vbCloudSetStatus('Guest / signed-out play: progress is saved on this device only. Sign in with a verified email on HRR Studios to sync privately to the cloud.');return;}
+window.__vbCloudAuthChanged=async function(uid,accessStatus){
+  if(uid===vbCloudUid){if(!uid&&accessStatus)vbCloudSetStatus(accessStatus);return;}clearTimeout(vbCloudTimer);vbCloudTimer=null;vbCloudUid=uid||null;vbCloudSignature='';
+  if(!vbCloudUid){vbCloudSetStatus(accessStatus||'Guest / signed-out play: progress is saved on this device only. Sign in with a verified email on HRR Studios to sync privately to the cloud.');return;}
   const localOwner=localStorage.getItem('vb_cloud_owner_uid')||'';if(localOwner&&localOwner!==vbCloudUid){vbCloudUid=null;vbCloudSetStatus('This device save is linked to a different account. Sign back into that account to sync it, or reset this device save before switching accounts.');return;}
   if(window.parent===window||typeof window.parent.__hrrReadCloudGameSave!=='function'){vbCloudSetStatus('Cloud save is available when opened from HRR Studios.');return;}
   vbCloudSetStatus('Checking your private cloud save…');vbCloudLoading=true;
@@ -2249,7 +2250,7 @@ window.__vbCloudAuthChanged=async function(uid){
     const local=vbCollectCloudData(),localTime=Number(STORE.getItem('vb_cloud_local_change_at'))||0,remoteTime=Number(remote.updatedAtMs)||0;
     const merged=vbMergeCloudData(local,remote.data||{},localTime>remoteTime);vbApplyCloudData(merged,Math.max(localTime,remoteTime));localStorage.setItem('vb_cloud_owner_uid',vbCloudUid);vbCloudSignature=vbCloudDataSignature(remote.data||{});vbCloudLoading=false;
     if(vbCloudDataSignature(merged)!==vbCloudSignature){vbCloudSetStatus('Combining this device with your cloud save…');await vbCloudFlush();}else vbCloudSetStatus('Cloud save loaded and up to date.');
-  }catch(error){vbCloudLoading=false;console.error('[VOID BREACH cloud load]',error);vbCloudSetStatus('Cloud save could not load. Your local progress is unchanged.');}
+  }catch(error){vbCloudLoading=false;console.error('[VOID BREACH cloud load]',error);vbCloudSetStatus(vbCloudErrorMessage(error,'load'));}
 };
 window.__vbFlushCloudSave=vbCloudFlush;
 window.__vbClearCloudSaveForUser=function(uid){if(localStorage.getItem('vb_cloud_owner_uid')!==uid)return false;vbSuppressCloudSchedule=true;try{VB_BACKUP_KEYS.forEach(k=>STORE.removeItem(k));localStorage.removeItem('vb_cloud_local_change_at');localStorage.removeItem('vb_cloud_last_synced');localStorage.removeItem('vb_cloud_owner_uid');reloadFromStore();vbCloudUid=null;vbCloudSignature='';vbCloudSetStatus('Local save cleared with the account.');return true;}finally{vbSuppressCloudSchedule=false;}};
