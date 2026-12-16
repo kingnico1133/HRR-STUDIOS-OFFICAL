@@ -9,9 +9,12 @@ const buzz=p=>{try{if(IS_TOUCH&&navigator.vibrate)navigator.vibrate(p);}catch(e)
 // On touch devices: say TAP instead of CLICK, and hide hints that only make sense with a keyboard.
 if(IS_TOUCH){const _ft=ctx.fillText;ctx.fillText=function(t,x,y,w){if(typeof t==='string'){t=t.replace(/CLICK\s+or\s+ENTER/gi,'TAP').replace(/\bCLICK\b/g,'TAP').replace(/\bClick\b/g,'Tap');if(/\bENTER\b|\bESC\b|Press P|\bF2\b|\bH = /.test(t))return;}return _ft.call(this,t,x,y,w);};}
 // ── Local browser storage ────────────────────────────────────────────────────
+const VB_BACKUP_KEYS=['vb_save','vb_ach','vb_hs','vb_lb','vb_opt','vb_gq','vb_auto','vb_touch_aim_sens','vb_mute','vb_ver'];
+const VB_BACKUP_KEY_SET=new Set(VB_BACKUP_KEYS);
+let vbSuppressCloudSchedule=false;
 const STORE={
   getItem(k){try{return localStorage.getItem(k);}catch(e){return null;}},
-  setItem(k,v){try{localStorage.setItem(k,String(v));}catch(e){}},
+  setItem(k,v){try{const value=String(v);if(localStorage.getItem(k)===value)return;localStorage.setItem(k,value);if(VB_BACKUP_KEY_SET.has(k)&&!vbSuppressCloudSchedule){localStorage.setItem('vb_cloud_local_change_at',String(Date.now()));window.dispatchEvent(new Event('vb-local-save-change'));}}catch(e){}},
   removeItem(k){try{localStorage.removeItem(k);}catch(e){}},
   clear(){try{for(let i=localStorage.length-1;i>=0;i--){const key=localStorage.key(i);if(key&&key.startsWith('vb_'))localStorage.removeItem(key);}}catch(e){}},
 };
@@ -72,14 +75,14 @@ function fancyBar(c,x,y,w,h,r,col){
   c.strokeStyle='rgba(255,255,255,.07)';c.lineWidth=1;for(let i=1;i<10;i++){c.beginPath();c.moveTo(x+w*i/10,y);c.lineTo(x+w*i/10,y+h);c.stroke();}}
 function drawTitle(c,txt,x,y,size,t){
   c.save();c.font=`bold ${size}px "Courier New"`;c.textAlign='center';
-  const o=2+Math.sin(t*.05)*1.2+(Math.random()<.02?5:0);
+  const o=OPT&&OPT.reduceMotion?0:2+Math.sin(t*.05)*1.2+(Math.random()<.02?5:0);
   c.globalCompositeOperation='lighter';c.globalAlpha=.55;c.fillStyle='#ff2255';c.fillText(txt,x-o,y);c.fillStyle='#2255ff';c.fillText(txt,x+o,y);
   c.globalCompositeOperation='source-over';c.globalAlpha=1;
   const g=c.createLinearGradient(0,y-size*.8,0,y+size*.1);g.addColorStop(0,'#ffffff');g.addColorStop(.45,'#7ffcff');g.addColorStop(1,'#0090d8');
   c.shadowBlur=GQ>=1?50:20;c.shadowColor='#00f5ff';c.fillStyle=g;c.fillText(txt,x,y);
   c.shadowBlur=0;c.globalAlpha=.6;c.lineWidth=1;c.strokeStyle='rgba(255,255,255,.7)';c.strokeText(txt,x,y);c.restore();}
 let CUR=null;
-const OPT={shake:true,nums:true,fps:false};try{Object.assign(OPT,JSON.parse(STORE.getItem('vb_opt')||'{}'));}catch(e){}
+const OPT={shake:true,nums:true,fps:false,reduceMotion:false,colorSafe:false,largeHud:false};try{Object.assign(OPT,JSON.parse(STORE.getItem('vb_opt')||'{}'));}catch(e){}
 const saveOpt=()=>{try{STORE.setItem('vb_opt',JSON.stringify(OPT));}catch(e){}};
 function segDist(b,e){const dx=b.x-b.px,dy=b.y-b.py,l=dx*dx+dy*dy;let t=l?((e.x-b.px)*dx+(e.y-b.py)*dy)/l:0;t=t<0?0:t>1?1:t;return Math.hypot(e.x-(b.px+dx*t),e.y-(b.py+dy*t));}
 const PUD={heal:{col:'#44ff88',ch:'+',lbl:'REPAIR +30'},rapid:{col:'#ffe14a',ch:'»',lbl:'RAPID FIRE!'},quad:{col:'#ff44dd',ch:'×2',lbl:'DOUBLE DAMAGE!'},nova:{col:'#44e0ff',ch:'◈',lbl:'NOVA +40%'}};
@@ -89,10 +92,10 @@ class Pickup{
     this.x=clamp(this.x,AR.x+12,AR.x+AR.w-12);this.y=clamp(this.y,AR.y+12,AR.y+AR.h-12);
     const d=dist(this,p);if(d<170&&!p.dead){const k=Math.min(1,300*dt/Math.max(d,1));this.x+=(p.x-this.x)*k;this.y+=(p.y-this.y)*k;}
     if(d<p.sz+14&&!p.dead){this.taken=true;return true;}return false;}
-  draw(c){const d=PUD[this.t];if(this.life<3&&Math.floor(this.age*8)%2)return;c.save();c.translate(this.x,this.y+Math.sin(this.age*5)*3);
+  draw(c){const d=PUD[this.t];if(this.life<3&&!OPT.reduceMotion&&Math.floor(this.age*8)%2)return;c.save();c.translate(this.x,this.y+(OPT.reduceMotion?0:Math.sin(this.age*5)*3));
     if(GQ>=1){c.globalCompositeOperation='lighter';c.globalAlpha=.7;c.drawImage(glowSprite(d.col),-26,-26,52,52);c.globalCompositeOperation='source-over';c.globalAlpha=1;}
-    c.rotate(this.age*2);c.shadowBlur=14;c.shadowColor=d.col;c.fillStyle='#0a1220';c.strokeStyle=d.col;c.lineWidth=2;c.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;c.lineTo(Math.cos(a)*12,Math.sin(a)*12);}c.closePath();c.fill();c.stroke();
-    c.rotate(-this.age*2);c.fillStyle=d.col;c.shadowBlur=6;c.font='bold 13px "Courier New"';c.textAlign='center';c.textBaseline='middle';c.fillText(d.ch,0,1);c.restore();}
+    if(!OPT.reduceMotion)c.rotate(this.age*2);c.shadowBlur=14;c.shadowColor=d.col;c.fillStyle='#0a1220';c.strokeStyle=OPT.colorSafe?'#ffffff':d.col;c.lineWidth=OPT.colorSafe?3:2;c.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;c.lineTo(Math.cos(a)*12,Math.sin(a)*12);}c.closePath();c.fill();c.stroke();
+    if(!OPT.reduceMotion)c.rotate(-this.age*2);c.fillStyle=d.col;c.shadowBlur=6;c.font='bold 13px "Courier New"';c.textAlign='center';c.textBaseline='middle';c.fillText(d.ch,0,1);if(OPT.colorSafe){const label={heal:'HP',rapid:'RATE',quad:'DMG',nova:'NOVA'}[this.t];c.fillStyle='#fff';c.font='bold 8px "Courier New"';c.fillText(label,0,24);}c.restore();}
 }
 let SAVE={kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol'};
 try{Object.assign(SAVE,JSON.parse(STORE.getItem('vb_save')||'{}'));}catch(e){}
@@ -932,11 +935,11 @@ class AchPop{
 // ── Screen FX ─────────────────────────────────────────────────────────────────
 class SFX{
   constructor(){this.shake={x:0,y:0,i:0,d:0};this.flash={a:0,col:'#fff'};this.chroma=0;this.freeze=0;this.zoom=0;}
-  addShake(i,d){if(!OPT.shake)return;this.shake.i=Math.max(this.shake.i,i);this.shake.d=Math.max(this.shake.d,d);this.shake.m=Math.max(this.shake.m||.01,this.shake.d);}
-  addFlash(col,a=.35){this.flash.col=col;this.flash.a=Math.min(1,this.flash.a+a);}
-  addChroma(v){this.chroma=Math.max(this.chroma,v);}
-  addFreeze(d){this.freeze=Math.max(this.freeze,d);}
-  addZoom(v){if(Math.abs(v)>Math.abs(this.zoom))this.zoom=v;}
+  addShake(i,d){if(!OPT.shake||OPT.reduceMotion)return;this.shake.i=Math.max(this.shake.i,i);this.shake.d=Math.max(this.shake.d,d);this.shake.m=Math.max(this.shake.m||.01,this.shake.d);}
+  addFlash(col,a=.35){if(OPT.reduceMotion)return;this.flash.col=col;this.flash.a=Math.min(1,this.flash.a+a);}
+  addChroma(v){if(!OPT.reduceMotion)this.chroma=Math.max(this.chroma,v);}
+  addFreeze(d){if(!OPT.reduceMotion)this.freeze=Math.max(this.freeze,d);}
+  addZoom(v){if(!OPT.reduceMotion&&Math.abs(v)>Math.abs(this.zoom))this.zoom=v;}
   update(dt){
     if(this.freeze>0){this.freeze-=dt;return;}
     if(this.shake.d>0){this.shake.d-=dt;const k=Math.max(0,this.shake.d/this.shake.m),a=this.shake.i*k*k;this.shake.x=rand(-a,a);this.shake.y=rand(-a,a);if(this.shake.d<=0){this.shake.x=0;this.shake.y=0;this.shake.i=0;this.shake.m=.01;}}
@@ -956,7 +959,7 @@ class WStats{
 }
 
 // ── Game States ───────────────────────────────────────────────────────────────
-const ST={SPLASH:-1,LOADING:0,MENU:1,PLAY:2,BOSS:3,STATS:4,UPGRADE:5,OVER:6,WIN:7,SETTINGS:8,SKINS:9,FORGE:10};
+const ST={SPLASH:-1,LOADING:0,MENU:1,PLAY:2,BOSS:3,STATS:4,UPGRADE:5,OVER:6,WIN:7,SETTINGS:8,SKINS:9,FORGE:10,ACCESS:11};
 
 // ── GAME ──────────────────────────────────────────────────────────────────────
 class Game{
@@ -1072,6 +1075,7 @@ class Game{
       if(this.showPrivacy){if(e.code==='Enter'||e.code==='Space'){acceptPrivacy();this.showPrivacy=false;}return;}
       if(this.state===ST.MENU&&(e.code==='Enter'||e.code==='Space'))this.start();
       if((this.state===ST.SETTINGS||this.state===ST.SKINS||this.state===ST.FORGE)&&(e.code==='Escape'||e.code==='Backspace')){this.state=ST.MENU;return;}
+      if(this.state===ST.ACCESS&&(e.code==='Escape'||e.code==='Backspace')){this.state=ST.SETTINGS;return;}
       if(this.state===ST.OVER){if(e.code==='Enter')this.start();else if(e.code==='KeyH'||e.code==='Escape')this._goHome();}
       if(this.state===ST.WIN){if(e.code==='Enter')this.start();else if(e.code==='KeyE')this._startEndless();else if(e.code==='KeyH'||e.code==='Escape')this._goHome();}
       if(e.code==='KeyP'&&[ST.PLAY,ST.BOSS,ST.STATS,ST.UPGRADE].includes(this.state)){
@@ -1098,6 +1102,8 @@ class Game{
   _soundToggleRect(){return IS_TOUCH?{x:W/2-90,y:H/2+190,w:180,h:38}:{x:W/2-90,y:H/2+124,w:180,h:30};}
   _autoRect(){return{x:W/2-120,y:H/2+34,w:240,h:46};}
   _aimSensRect(i){return{x:W/2-120+i*82,y:H/2+100,w:74,h:34};}
+  _accessRect(i){return{x:W/2-170,y:H/2-100+i*52,w:340,h:46};}
+  _accessBackRect(){return{x:W/2-90,y:H/2+128,w:180,h:38};}
   _shakeRect(){return IS_TOUCH?{x:W/2-120,y:H/2+136,w:116,h:38}:{x:W/2-120,y:H/2+88,w:116,h:30};}
   _numsRect(){return IS_TOUCH?{x:W/2+4,y:H/2+136,w:116,h:38}:{x:W/2+4,y:H/2+88,w:116,h:30};}
   _settingsBackRect(){return IS_TOUCH?{x:W/2-90,y:H/2+246,w:180,h:42}:{x:W/2-90,y:H/2+162,w:180,h:32};}
@@ -1110,7 +1116,7 @@ class Game{
     if(IS_TOUCH){for(let i=0;i<3;i++){if(hit(this._aimSensRect(i))){TOUCH_AIM_SENS=i;try{STORE.setItem('vb_touch_aim_sens',i);}catch(e){}sfx.upg();return;}}}
     if(hit(this._saveBackupRect())){vbOpenSaveManager();sfx.upg();return;}
     if(hit(this._resetRect())){if(this._rst>0){this._rst=0;this._resetAll();}else{this._rst=3;sfx.hit();}return;}
-    if(hit(this._shakeRect())){OPT.shake=!OPT.shake;saveOpt();sfx.upg();return;}
+    if(hit(this._shakeRect())){this.state=ST.ACCESS;return;}
     if(hit(this._numsRect())){OPT.nums=!OPT.nums;saveOpt();sfx.upg();return;}
     if(hit(this._autoRect())){AUTO=!AUTO;if(!AUTO)GQ=GQmax;try{STORE.setItem('vb_auto',AUTO?'1':'0');}catch(e){}sfx.upg();return;}
     if(hit(this._soundToggleRect())){
@@ -1119,6 +1125,13 @@ class Game{
       sfx.upg();return;
     }
     if(hit(this._settingsBackRect())){this.state=ST.MENU;return;}
+  }
+
+  _clickAccess(e){
+    const r=canvas.getBoundingClientRect(),mx=(e.clientX-r.left)*(W/r.width),my=(e.clientY-r.top)*(H/r.height),hit=q=>mx>=q.x&&mx<=q.x+q.w&&my>=q.y&&my<=q.y+q.h;
+    const options=['reduceMotion','colorSafe','largeHud','shake'];
+    for(let i=0;i<options.length;i++)if(hit(this._accessRect(i))){OPT[options[i]]=!OPT[options[i]];saveOpt();sfx.upg();return;}
+    if(hit(this._accessBackRect())){this.state=ST.SETTINGS;sfx.upg();}
   }
 
   _coinRevive(){
@@ -1150,7 +1163,7 @@ class Game{
     this.wStats.reset();this._wavePerfect=true;this._prevHp=this.player.hp;this.fx.addZoom(-.05);
     sfx.wave();
     // Tutorial only on wave 1
-    if(this.wave===1){this.showTutorial=true;this.tutorialT=6.0;this.tutorialStep=0;}
+    if(this.wave===1){this.showTutorial=true;this.tutorialT=10.0;this.tutorialStep=0;}
   }
 
   _spawnWave(){
@@ -1347,20 +1360,21 @@ class Game{
     const steps=this.touch.isMobile?
       [['LEFT THUMB','Move your ship'],['RIGHT THUMB','Aim + shoot (auto-aims)'],['⚡ BUTTON','Dash to dodge'],['◈ BUTTON','Void Nova blast']]  :
       [['WASD / ARROWS','Move your ship'],['MOUSE','Aim your weapon'],['LEFT CLICK','Shoot enemies'],['SHIFT','Dash to dodge'],['Q','Void Nova blast']];
-    const a=Math.min(1,this.tutorialT/1.5);const ox=AR.x+12,oy=AR.y+AR.h-12-steps.length*24;
+    const a=OPT.reduceMotion?1:Math.min(1,this.tutorialT/1.5);const ox=AR.x+12,oy=AR.y+AR.h-12-steps.length*24;
     c.save();c.globalAlpha=a;
     c.fillStyle='rgba(4,10,22,.88)';c.strokeStyle='rgba(0,245,255,.4)';c.lineWidth=1;
-    c.fillRect(ox-8,oy-14,220,steps.length*24+18);c.strokeRect(ox-8,oy-14,220,steps.length*24+18);
+    c.fillRect(ox-8,oy-14,280,steps.length*24+18);c.strokeRect(ox-8,oy-14,280,steps.length*24+18);
     steps.forEach(([k,v],i)=>{
       c.fillStyle='rgba(0,245,255,.9)';c.font='bold 11px "Courier New"';c.textAlign='left';c.fillText(k,ox,oy+i*24);
       c.fillStyle='rgba(200,230,240,.85)';c.font='11px "Courier New"';c.fillText('— '+v,ox+1,oy+i*24+14);
     });
-    c.fillStyle='rgba(0,245,255,.55)';c.font='9px "Courier New"';c.textAlign='left';c.fillText('P to pause  ·  M to mute',ox,oy+steps.length*24+4);
+    c.fillStyle='rgba(0,245,255,.8)';c.font='bold 9px "Courier New"';c.textAlign='left';c.fillText('P to pause  ·  M to mute  ·  CLICK to dismiss',ox,oy+steps.length*24+4);
     c.restore();
   }
 
   _drawHUD(c){
     const p=this.player;
+    const hudFont=n=>`${Math.round(n*(OPT.largeHud?1.2:1))}px "Courier New"`;
     const bg=c.createLinearGradient(0,0,0,62);bg.addColorStop(0,'rgba(3,6,15,.97)');bg.addColorStop(1,'rgba(5,9,20,.92)');c.fillStyle=bg;c.fillRect(0,0,W,62);
     {const lg=c.createLinearGradient(0,0,W,0);lg.addColorStop(0,'rgba(0,245,255,0)');lg.addColorStop(.5,'rgba(0,245,255,.55)');lg.addColorStop(1,'rgba(0,245,255,0)');c.fillStyle=lg;c.fillRect(0,61,W,2);}
     // HP
@@ -1368,7 +1382,7 @@ class Game{
     fancyBar(c,18,9,212,17,hr,hc);
     if(p.hurtF>0){c.fillStyle=`rgba(255,255,255,${p.hurtF*2.5})`;c.fillRect(18,9,212*hr,17);}
     c.strokeStyle='rgba(28,50,90,.8)';c.lineWidth=1;c.strokeRect(18,9,212,17);
-    c.fillStyle='rgba(225,240,250,1)';c.font='bold 11px "Courier New"';c.textAlign='left';c.fillText(`HP  ${Math.ceil(p._hpD)} / ${p.maxHp}`,22,22);
+    c.fillStyle='rgba(225,240,250,1)';c.font=`bold ${hudFont(11)}`;c.textAlign='left';c.fillText(`HP  ${Math.ceil(p._hpD)} / ${p.maxHp}`,22,22);
     if(p.shieldMax>0){const sr=p._shD/p.shieldMax;fancyBar(c,18,28,212,7,sr,'#00ccff');if(p.shieldF>0){c.fillStyle=`rgba(255,255,255,${p.shieldF*2.2})`;c.fillRect(18,28,212*sr,7);}c.fillStyle='rgba(100,200,220,1)';c.font='10px "Courier New"';c.fillText(`SHIELD  ${Math.ceil(p._shD)}`,22,44);}
     // Weapon
     const w=WEAPONS[p.weapon];c.fillStyle='rgba(160,210,230,1)';c.font='bold 10px "Courier New"';c.textAlign='center';c.fillText('WEAPON',W/2,11);
@@ -1378,7 +1392,7 @@ class Game{
     {const bf=[];if(p.buffRapid>0)bf.push(['» RAPID FIRE '+p.buffRapid.toFixed(1)+'s','#ffe14a']);if(p.buffQuad>0)bf.push(['×2 DAMAGE '+p.buffQuad.toFixed(1)+'s','#ff44dd']);bf.forEach((q,i)=>{c.save();c.textAlign='center';c.font='bold 11px "Courier New"';c.shadowBlur=10;c.shadowColor=q[1];c.fillStyle=q[1];c.fillText(q[0],W/2,58+i*13);c.restore();});}
     // Score
     c.fillStyle='rgba(160,210,230,1)';c.font='bold 10px "Courier New"';c.textAlign='right';c.fillText('SCORE',W-108,11);
-    c.save();c.shadowBlur=9;c.shadowColor='#ffd700';c.fillStyle='#ffd700';c.font='bold 16px "Courier New"';c.fillText(this.score.toLocaleString(),W-108,27);c.restore();
+    c.save();c.shadowBlur=9;c.shadowColor='#ffd700';c.fillStyle='#ffd700';c.font=`bold ${hudFont(16)}`;c.fillText(this.score.toLocaleString(),W-108,27);c.restore();
     c.fillStyle='rgba(180,150,50,1)';c.font='bold 10px "Courier New"';c.fillText(`BEST  ${HS.toLocaleString()}`,W-108,40);
     c.fillStyle='rgba(210,175,55,1)';c.fillText(`◆ ${this.coins}`,W-108,53);
     // Wave + kills
@@ -1518,7 +1532,7 @@ class Game{
     const tg=c.createLinearGradient(px,py,px+pw,py);tg.addColorStop(0,'transparent');tg.addColorStop(.5,'rgba(0,245,255,.55)');tg.addColorStop(1,'transparent');c.fillStyle=tg;c.fillRect(px,py,pw,3);
     c.save();c.shadowBlur=18;c.shadowColor='#00f5ff';c.fillStyle='rgba(0,245,255,1)';c.font='bold 18px "Courier New"';c.textAlign='center';c.fillText('PRIVACY NOTICE',W/2,py+38);c.restore();
     c.strokeStyle='rgba(15,38,65,.9)';c.lineWidth=1;c.beginPath();c.moveTo(px+22,py+50);c.lineTo(px+pw-22,py+50);c.stroke();
-    ['VOID BREACH saves your progress and best score','in this browser using local storage.','','No account is required. No gameplay data is','sent to an external platform.'].forEach((l,i)=>{c.fillStyle='rgba(190,225,240,1)';c.font='12px "Courier New"';c.textAlign='center';c.fillText(l,W/2,py+78+i*24);});
+    ['Free play saves progress and settings in this browser.','Sign in with verified email to sync game saves to Firebase.','Ratings and account features also use Firebase.','See the HRR Studios Privacy Policy for details.'].forEach((l,i)=>{c.fillStyle='rgba(190,225,240,1)';c.font='11px "Courier New"';c.textAlign='center';c.fillText(l,W/2,py+78+i*24);});
     const b=this._privBtn();const bh=this.mouse.x>=b.x&&this.mouse.x<=b.x+b.w&&this.mouse.y>=b.y&&this.mouse.y<=b.y+b.h;
     c.save();c.fillStyle=bh?'rgba(12,40,22,.98)':'rgba(6,18,10,.96)';c.strokeStyle=bh?'rgba(68,255,136,1)':'rgba(22,110,55,.8)';if(bh){c.shadowBlur=20;c.shadowColor='rgba(68,255,136,1)';}c.lineWidth=2;c.fillRect(b.x,b.y,b.w,b.h);c.strokeRect(b.x,b.y,b.w,b.h);c.restore();
     c.fillStyle=bh?'rgba(136,255,170,1)':'rgba(65,200,95,.9)';c.font='bold 13px "Courier New"';c.textAlign='center';c.fillText('✓  ACCEPT & PLAY',b.x+b.w/2,b.y+b.h/2+5);
@@ -1649,8 +1663,8 @@ class Game{
   _resetAll(){
     VB_BACKUP_KEYS.forEach(k=>STORE.removeItem(k));
     Object.assign(SAVE,{kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0});
-    HS=0;leaderboard=[];unlockedAch=new Set();Object.assign(OPT,{shake:true,nums:true,fps:false});
-    acceptPrivacy();persist();STORE.setItem('vb_ver','10.7');GAME_HOOKS._pct=-1;
+    HS=0;leaderboard=[];unlockedAch=new Set();Object.assign(OPT,{shake:true,nums:true,fps:false,reduceMotion:false,colorSafe:false,largeHud:false});
+    acceptPrivacy();persist();STORE.setItem('vb_ver','10.7');GAME_HOOKS._pct=-1;if(!vbCloudUid){localStorage.removeItem('vb_cloud_owner_uid');localStorage.removeItem('vb_cloud_local_change_at');const activeUid=window.parent!==window?window.parent.__hrrCloudAccountUid:null;if(activeUid)setTimeout(()=>window.__vbCloudAuthChanged(activeUid),0);}
     sfx.epic();this.fx.addFlash('#ff2244',.4);
   }
   _fireNova(){
@@ -1674,7 +1688,7 @@ class Game{
   _tgl(c,r,label,on){
     const h=this.mouse.x>=r.x&&this.mouse.x<=r.x+r.w&&this.mouse.y>=r.y&&this.mouse.y<=r.y+r.h;
     c.save();c.fillStyle=h?'rgba(8,22,40,.95)':'rgba(4,10,20,.85)';c.strokeStyle=on?'rgba(0,245,255,.7)':'rgba(120,130,150,.5)';if(h){c.shadowBlur=10;c.shadowColor='#00f5ff';}c.lineWidth=1.5;c.fillRect(r.x,r.y,r.w,r.h);c.strokeRect(r.x,r.y,r.w,r.h);c.restore();
-    c.fillStyle=on?'#00f5ff':'rgba(150,160,175,.9)';c.font='bold 11px "Courier New"';c.textAlign='center';c.fillText(label+(on?': ON':': OFF'),r.x+r.w/2,r.y+r.h/2+4);
+    c.fillStyle=on?'#00f5ff':'rgba(150,160,175,.9)';c.font='bold 11px "Courier New"';c.textAlign='center';c.fillText(on===null?label:label+(on?': ON':': OFF'),r.x+r.w/2,r.y+r.h/2+4);
   }
   _endRun(){SAVE.bank+=Math.max(0,this.earned-this._bk);this._bk=this.earned;SAVE.bestWave=Math.max(SAVE.bestWave,Math.min(this.wave,this.TOTAL));if(this.endless)SAVE.endlessBest=Math.max(SAVE.endlessBest||0,this.wave);this._skinCheck();persist();}
   _skinCheck(){SKINS.forEach(k=>{if(k.prog&&!ownedSkin(k)){const[a,b]=k.prog();if(a>=b){SAVE.owned.push(k.id);this.newSkin=k.name;this.achPop.trigger({id:'skin_'+k.id,name:k.name,desc:'NEW SKIN UNLOCKED',icon:'🚀'});}}});}
@@ -1740,13 +1754,13 @@ class Game{
     this.sky.draw(c);c.fillStyle='rgba(0,0,0,.64)';c.fillRect(0,0,W,H);
     drawTitle(c,'VOID FORGE',W/2,60,40,this.fc);
     c.textAlign='center';c.font='bold 12px "Courier New"';c.fillStyle='#ffd700';c.fillText(`◆ BANK: ${SAVE.bank.toLocaleString()}   ·   PERMANENT UPGRADES CARRY OVER TO EVERY RUN`,W/2,88);
-    c.textAlign='left';c.font='bold 10px "Courier New"';c.fillStyle='rgba(120,200,225,.9)';c.fillText('PERMANENT UPGRADES',40,120);c.fillText('STARTING GUN',570,120);
+    c.textAlign='left';c.font='bold 10px "Courier New"';c.fillStyle='rgba(120,200,225,.9)';c.fillText('PERMANENT UPGRADES · NEXT LEVEL EFFECT / BUY BUTTON SHOWS PRICE',40,120);c.fillText('STARTING GUN · DAMAGE / FIRE RATE',570,120);
     FORGE.forEach((f,i)=>{
       const q=this._fRow(i),bb=this._fBuyBtn(i),l=forgeLv(f.id),maxed=l>=f.max,cost=maxed?0:f.cost[l],can=!maxed&&SAVE.bank>=cost;
       const hov=this.mouse.x>=bb.x&&this.mouse.x<=bb.x+bb.w&&this.mouse.y>=bb.y&&this.mouse.y<=bb.y+bb.h;
       glass(c,q.x,q.y,q.w,q.h,maxed?'#44ff88':'#00f5ff',hov&&can?.5:0);
       c.textAlign='left';c.font='20px sans-serif';c.fillStyle='#fff';c.fillText(f.icon,q.x+12,q.y+30);
-      c.font='bold 12px "Courier New"';c.fillStyle='#fff';c.fillText(f.name+(l?`  Lv ${l}`:''),q.x+46,q.y+19);
+      c.font='bold 12px "Courier New"';c.fillStyle='#fff';c.fillText(f.name+(l?`  Lv ${l} → ${Math.min(l+1,f.max)}`:''),q.x+46,q.y+19);
       c.font='10px "Courier New"';c.fillStyle='rgba(150,185,205,.95)';c.fillText(maxed?'MAX: '+f.desc(l):'Next: '+f.desc(l+1),q.x+46,q.y+35);
       for(let k=0;k<f.max;k++){c.fillStyle=k<l?(maxed?'#44ff88':'#00f5ff'):'rgba(60,90,110,.7)';c.fillRect(q.x+q.w-228+k*14,q.y+18,10,10);}
       c.save();c.fillStyle=maxed?'rgba(20,60,35,.9)':can?(hov?'rgba(70,55,10,.98)':'rgba(40,32,8,.95)'):'rgba(14,18,26,.9)';c.strokeStyle=maxed?'#44ff88':can?'#ffd700':'rgba(90,100,115,.6)';c.lineWidth=1.5;if(hov&&can){c.shadowBlur=10;c.shadowColor='#ffd700';}
@@ -1787,6 +1801,7 @@ class Game{
         this.start();return;
       }
       if(this.state===ST.SETTINGS){this._clickSettings(e);return;}
+      if(this.state===ST.ACCESS){this._clickAccess(e);return;}
       if(this.state===ST.SKINS){this._clickSkins(e);return;}
       if(this.state===ST.FORGE){this._clickForge(e);return;}
       if(this.state===ST.OVER||this.state===ST.WIN){
@@ -1814,7 +1829,7 @@ class Game{
       }
       if(this.paused){this._clickPause(e);return;}
       // Stats screen → advance to upgrades
-      if(this.state===ST.PLAY&&this.showTutorial){if(this._tutStep===undefined)this._tutStep=0;this._tutStep++;if(this._tutStep>=5){this.showTutorial=false;this.tutorialT=0;}return;}
+      if(this.state===ST.PLAY&&this.showTutorial){this.showTutorial=false;this.tutorialT=0;return;}
       if(this.state===ST.STATS){this._advanceToUpgrades();return;}
       // Upgrade selection
       if(this.state===ST.UPGRADE){this._clickUpgrade(e);return;}
@@ -1964,12 +1979,12 @@ class Game{
       c.fillStyle='rgba(160,210,230,1)';c.font='bold 11px "Courier New"';c.textAlign='center';c.fillText('TOUCH AIM RESPONSE',W/2,H/2+92);
       ['LOW','MED','HIGH'].forEach((label,i)=>{const b=this._aimSensRect(i),active=TOUCH_AIM_SENS===i,hov=this.mouse.x>=b.x&&this.mouse.x<=b.x+b.w&&this.mouse.y>=b.y&&this.mouse.y<=b.y+b.h;c.save();c.fillStyle=active?'rgba(0,60,90,.95)':hov?'rgba(8,22,40,.95)':'rgba(4,10,20,.85)';c.strokeStyle=active?'#00f5ff':'rgba(22,45,85,.7)';if(active||hov){c.shadowBlur=10;c.shadowColor='#00f5ff';}c.lineWidth=active?2:1;c.fillRect(b.x,b.y,b.w,b.h);c.strokeRect(b.x,b.y,b.w,b.h);c.restore();c.fillStyle=active?'#00f5ff':'rgba(150,190,205,.9)';c.font='bold 11px "Courier New"';c.textAlign='center';c.fillText(label,b.x+b.w/2,b.y+b.h/2+4);});
     }
-    this._tgl(c,this._shakeRect(),'SCREEN SHAKE',OPT.shake);this._tgl(c,this._numsRect(),'DMG NUMBERS',OPT.nums);
+    this._tgl(c,this._shakeRect(),'ACCESSIBILITY',null);this._tgl(c,this._numsRect(),'DMG NUMBERS',OPT.nums);
     {const rr=this._resetRect(),rh=this.mouse.x>=rr.x&&this.mouse.x<=rr.x+rr.w&&this.mouse.y>=rr.y&&this.mouse.y<=rr.y+rr.h;if(this._rst>0)this._rst-=.016;const arm=this._rst>0;
      c.save();c.fillStyle=rh?'rgba(40,10,14,.95)':'rgba(14,6,8,.85)';c.strokeStyle=arm?'#ff2244':'rgba(150,50,60,.7)';if(rh||arm){c.shadowBlur=10;c.shadowColor='#ff2244';}c.lineWidth=1.5;c.fillRect(rr.x,rr.y,rr.w,rr.h);c.strokeRect(rr.x,rr.y,rr.w,rr.h);c.restore();
      c.fillStyle=arm?'#ff6677':'rgba(200,110,120,.9)';c.font='bold 9px "Courier New"';c.textAlign='center';c.fillText(arm?'CLICK AGAIN TO ERASE ALL':'RESET SAVE DATA',rr.x+rr.w/2,rr.y+rr.h/2+3);}
     // Portable save backup button, opposite RESET and clear of BACK.
-    {const sb=this._saveBackupRect(),sh=this.mouse.x>=sb.x&&this.mouse.x<=sb.x+sb.w&&this.mouse.y>=sb.y&&this.mouse.y<=sb.y+sb.h;c.save();c.fillStyle=sh?'rgba(5,35,48,.98)':'rgba(4,12,22,.92)';c.strokeStyle=sh?'#00d9ff':'rgba(0,150,190,.7)';if(sh){c.shadowBlur=12;c.shadowColor='#00d9ff';}c.lineWidth=1.5;c.fillRect(sb.x,sb.y,sb.w,sb.h);c.strokeRect(sb.x,sb.y,sb.w,sb.h);c.restore();c.fillStyle=sh?'#8ff3ff':'rgba(100,205,225,.95)';c.font='bold 10px "Courier New"';c.textAlign='center';c.fillText('⇅ SAVE BACKUP',sb.x+sb.w/2,sb.y+sb.h/2+4);}
+    {const sb=this._saveBackupRect(),sh=this.mouse.x>=sb.x&&this.mouse.x<=sb.x+sb.w&&this.mouse.y>=sb.y&&this.mouse.y<=sb.y+sb.h;c.save();c.fillStyle=sh?'rgba(5,35,48,.98)':'rgba(4,12,22,.92)';c.strokeStyle=sh?'#00d9ff':'rgba(0,150,190,.7)';if(sh){c.shadowBlur=12;c.shadowColor='#00d9ff';}c.lineWidth=1.5;c.fillRect(sb.x,sb.y,sb.w,sb.h);c.strokeRect(sb.x,sb.y,sb.w,sb.h);c.restore();c.fillStyle=sh?'#8ff3ff':'rgba(100,205,225,.95)';c.font='bold 10px "Courier New"';c.textAlign='center';c.fillText('☁ SAVE DATA',sb.x+sb.w/2,sb.y+sb.h/2+4);}
     // Back button
     const bb=this._settingsBackRect();const bbh=this.mouse.x>=bb.x&&this.mouse.x<=bb.x+bb.w&&this.mouse.y>=bb.y&&this.mouse.y<=bb.y+bb.h;
     c.save();c.fillStyle=bbh?'rgba(8,22,40,.95)':'rgba(4,10,20,.85)';c.strokeStyle=bbh?'#00f5ff':'rgba(22,45,85,.7)';
@@ -1978,6 +1993,22 @@ class Game{
     c.fillStyle=bbh?'#00f5ff':'rgba(140,180,200,.9)';c.font='bold 12px "Courier New"';c.textAlign='center';
     c.fillText('◀  BACK',bb.x+bb.w/2,bb.y+bb.h/2+5);
     c.fillStyle='rgba(70,100,120,.7)';c.font='9px "Courier New"';c.fillText('ESC to go back',W/2,H/2+216);
+  }
+
+  _drawAccess(c){
+    this.sky.draw(c);c.fillStyle='rgba(0,0,0,.62)';c.fillRect(0,0,W,H);drawTitle(c,'ACCESSIBILITY',W/2,80,34,this.fc);
+    c.textAlign='center';c.font='11px "Courier New"';c.fillStyle='rgba(160,195,215,.95)';c.fillText('Choose visual options that make the game easier to read and play.',W/2,108);
+    const items=[
+      ['reduceMotion','REDUCED MOTION','Stops screen shake, flashes, freeze frames and animated pickup movement.'],
+      ['colorSafe','COLOR-SAFE PICKUP LABELS','Adds clear HP, RATE, DMG and NOVA labels to pickups.'],
+      ['largeHud','LARGER HUD TEXT','Enlarges the health and score readouts during a run.'],
+      ['shake','SCREEN SHAKE','Adds a short camera shake when hits and blasts land.']
+    ];
+    items.forEach(([key,label,desc],i)=>{const b=this._accessRect(i),on=!!OPT[key],hov=this.mouse.x>=b.x&&this.mouse.x<=b.x+b.w&&this.mouse.y>=b.y&&this.mouse.y<=b.y+b.h;
+      c.save();c.fillStyle=on?'rgba(0,54,72,.96)':hov?'rgba(8,22,40,.95)':'rgba(4,10,20,.9)';c.strokeStyle=on?'#00f5ff':'rgba(55,95,120,.8)';if(on||hov){c.shadowBlur=10;c.shadowColor='#00f5ff';}c.lineWidth=1.5;c.fillRect(b.x,b.y,b.w,b.h);c.strokeRect(b.x,b.y,b.w,b.h);c.restore();
+      c.textAlign='left';c.font='bold 12px "Courier New"';c.fillStyle=on?'#70edff':'#d7e5ef';c.fillText(`${on?'ON':'OFF'}  ·  ${label}`,b.x+14,b.y+18);c.font='9px "Courier New"';c.fillStyle='rgba(160,185,202,.95)';c.fillText(desc,b.x+14,b.y+34);
+    });
+    const b=this._accessBackRect(),hov=this.mouse.x>=b.x&&this.mouse.x<=b.x+b.w&&this.mouse.y>=b.y&&this.mouse.y<=b.y+b.h;c.save();c.fillStyle=hov?'rgba(8,22,40,.95)':'rgba(4,10,20,.85)';c.strokeStyle=hov?'#00f5ff':'rgba(22,45,85,.7)';c.fillRect(b.x,b.y,b.w,b.h);c.strokeRect(b.x,b.y,b.w,b.h);c.restore();c.textAlign='center';c.font='bold 12px "Courier New"';c.fillStyle=hov?'#00f5ff':'rgba(140,180,200,.9)';c.fillText('◀  BACK TO SETTINGS',b.x+b.w/2,b.y+b.h/2+4);
   }
 
   _drawOver(c){
@@ -2043,6 +2074,7 @@ class Game{
     if(this.state===ST.LOADING){this._drawLoading(ctx);return;}
     if(this.state===ST.MENU){this._drawMenu(ctx);if(this.showPrivacy)this._drawPrivacy(ctx);this._drawPointer(ctx);return;}
     if(this.state===ST.SETTINGS){this._drawSettings(ctx);this._drawPointer(ctx);return;}
+    if(this.state===ST.ACCESS){this._drawAccess(ctx);this._drawPointer(ctx);return;}
     if(this.state===ST.SKINS){this._drawSkins(ctx);this._drawPointer(ctx);return;}
     if(this.state===ST.FORGE){this._drawForge(ctx);this._drawPointer(ctx);return;}
 
@@ -2129,7 +2161,7 @@ function reloadFromStore(){
   try{if(STORE.getItem('vb_p')==='1')privOK=true;}catch(e){}
   try{const sv=parseInt(STORE.getItem('vb_gq'));if(sv>=0&&sv<=3){GQ=GQmax=sv;}}catch(e){}
   try{AUTO=STORE.getItem('vb_auto')!=='0';}catch(e){}
-  try{Object.assign(OPT,{shake:true,nums:true,fps:false},JSON.parse(STORE.getItem('vb_opt')||'{}'));}catch(e){}
+  try{Object.assign(OPT,{shake:true,nums:true,fps:false,reduceMotion:false,colorSafe:false,largeHud:false},JSON.parse(STORE.getItem('vb_opt')||'{}'));}catch(e){}
   try{Object.assign(SAVE,{kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol'},JSON.parse(STORE.getItem('vb_save')||'{}'));fixSave();}catch(e){}
   try{leaderboard=JSON.parse(STORE.getItem('vb_lb')||'[]');}catch(e){}
   try{unlockedAch=new Set(JSON.parse(STORE.getItem('vb_ach')||'[]'));}catch(e){}
@@ -2137,32 +2169,7 @@ function reloadFromStore(){
 }
 
 // ── Portable VOID BREACH save backups ─────────────────────────────────────────
-const VB_BACKUP_KEYS=['vb_save','vb_ach','vb_hs','vb_lb','vb_opt','vb_gq','vb_auto','vb_touch_aim_sens','vb_mute','vb_ver'];
 const VB_BACKUP_FORMAT='hrrstudios.voidbreach.save';
-function vbObj(v){return !!v&&typeof v==='object'&&!Array.isArray(v);}
-function vbNum(v,max=1000000000){return Number.isSafeInteger(v)&&v>=0&&v<=max;}
-function vbValidateBackup(source){
-  let doc;try{doc=JSON.parse(source);}catch(_){throw Error('That file is not valid JSON.');}
-  if(!vbObj(doc)||doc.format!==VB_BACKUP_FORMAT||doc.schemaVersion!==1||doc.game!=='VOID BREACH'||!vbObj(doc.data))throw Error('This is not a supported VOID BREACH backup.');
-  const d=doc.data,o={};if(typeof d.vb_save!=='string')throw Error('This backup has no player save.');
-  let s;try{s=JSON.parse(d.vb_save);}catch(_){throw Error('The player save is damaged.');}if(!vbObj(s))throw Error('The player save has an invalid format.');
-  const clean={kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0};
-  for(const k of ['kills','bosses','wins','deathless','bestWave','bank','endlessBest'])if(s[k]!==undefined){if(!vbNum(s[k]))throw Error('Invalid player stat: '+k);clean[k]=s[k];}
-  if(s.owned!==undefined){if(!Array.isArray(s.owned)||s.owned.length>100||!s.owned.every(x=>typeof x==='string'&&/^[a-z0-9_-]{1,48}$/i.test(x)))throw Error('Invalid unlocked ship list.');clean.owned=[...new Set(s.owned)];}
-  if(s.sel!==undefined){if(typeof s.sel!=='string'||!/^[a-z0-9_-]{1,48}$/i.test(s.sel))throw Error('Invalid selected ship.');clean.sel=s.sel;}
-  if(s.forge!==undefined){if(!vbObj(s.forge)||Object.keys(s.forge).length>50)throw Error('Invalid VOID FORGE upgrades.');for(const [k,v] of Object.entries(s.forge)){if(!/^[a-z0-9_-]{1,48}$/i.test(k)||!Number.isInteger(v)||v<0||v>20)throw Error('Invalid VOID FORGE upgrade value.');clean.forge[k]=v;}}
-  if(s.guns!==undefined){if(!Array.isArray(s.guns)||s.guns.length>100||!s.guns.every(x=>typeof x==='string'&&/^[a-z0-9_-]{1,48}$/i.test(x)))throw Error('Invalid unlocked weapon list.');clean.guns=[...new Set(s.guns)];}
-  if(s.gun!==undefined){if(typeof s.gun!=='string'||!/^[a-z0-9_-]{1,48}$/i.test(s.gun))throw Error('Invalid selected weapon.');clean.gun=s.gun;}
-  if(!clean.guns.includes('pistol'))clean.guns.unshift('pistol');o.vb_save=JSON.stringify(clean);
-  if(d.vb_ach!==undefined){let a;try{a=JSON.parse(d.vb_ach);}catch(_){throw Error('Achievement data is damaged.');}if(!Array.isArray(a)||a.length>300||!a.every(x=>typeof x==='string'&&x.length<=100))throw Error('Invalid achievement list.');o.vb_ach=JSON.stringify([...new Set(a)]);}
-  if(d.vb_hs!==undefined){const n=Number(d.vb_hs);if(!Number.isSafeInteger(n)||n<0||n>1e12)throw Error('Invalid high score.');o.vb_hs=String(n);}
-  if(d.vb_lb!==undefined){let a;try{a=JSON.parse(d.vb_lb);}catch(_){throw Error('Leaderboard data is damaged.');}if(!Array.isArray(a)||a.length>5||!a.every(x=>vbObj(x)&&vbNum(x.score,1e12)&&vbNum(x.wave,100000)&&vbNum(x.kills)))throw Error('Invalid local leaderboard.');o.vb_lb=JSON.stringify(a.map(x=>({score:x.score,wave:x.wave,kills:x.kills,runId:Number.isSafeInteger(x.runId)?x.runId:0})));}
-  if(d.vb_opt!==undefined){let p;try{p=JSON.parse(d.vb_opt);}catch(_){throw Error('Game preferences are damaged.');}if(!vbObj(p)||['shake','nums','fps'].some(k=>p[k]!==undefined&&typeof p[k]!=='boolean'))throw Error('Invalid game preferences.');o.vb_opt=JSON.stringify({shake:p.shake!==false,nums:p.nums!==false,fps:p.fps===true});}
-  for(const [k,min,max] of [['vb_gq',0,3],['vb_touch_aim_sens',0,2]])if(d[k]!==undefined){const n=Number(d[k]);if(!Number.isInteger(n)||n<min||n>max)throw Error('Invalid setting: '+k);o[k]=String(n);}
-  for(const k of ['vb_auto','vb_mute'])if(d[k]!==undefined){if(!['0','1'].includes(String(d[k])))throw Error('Invalid setting: '+k);o[k]=String(d[k]);}
-  if(d.vb_ver!==undefined){if(typeof d.vb_ver!=='string'||d.vb_ver.length>40)throw Error('Invalid game version.');o.vb_ver=d.vb_ver;}
-  return {data:o,save:clean,date:typeof doc.exportedAt==='string'?doc.exportedAt:'Unknown'};
-}
 function vbBackupDoc(){
   persist();saveAch();saveOpt();STORE.setItem('vb_hs',String(HS||0));STORE.setItem('vb_lb',JSON.stringify(leaderboard||[]));
   const data={};VB_BACKUP_KEYS.forEach(k=>{const v=STORE.getItem(k);if(v!==null)data[k]=v;});if(!data.vb_save)data.vb_save=JSON.stringify(SAVE);
@@ -2173,29 +2180,80 @@ function vbDownloadBackup(label){
     a.href=url;a.download='void-breach-'+(label||'backup')+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);return true;
   }catch(e){console.error(e);return false;}
 }
+let vbCloudUid=null,vbCloudTimer=null,vbCloudSaving=false,vbCloudPending=false,vbCloudLoading=false,vbCloudSignature='',vbCloudStatus='Local save is active on this device.';
+function vbCloudSetStatus(text){vbCloudStatus=text;const node=document.getElementById('vb-sm-status');if(node&&document.getElementById('vb-save-manager')?.classList.contains('open'))node.textContent=text;}
+function vbCollectCloudData(){
+  persist();saveAch();saveOpt();STORE.setItem('vb_hs',String(HS||0));STORE.setItem('vb_lb',JSON.stringify(leaderboard||[]));
+  const data={};VB_BACKUP_KEYS.forEach(k=>{const v=STORE.getItem(k);if(v!==null)data[k]=v;});if(!data.vb_save)data.vb_save=JSON.stringify(SAVE);return data;
+}
+function vbParseCloudSave(raw){try{const value=JSON.parse(raw||'{}');return value&&typeof value==='object'&&!Array.isArray(value)?value:{};}catch(_){return {};}}
+function vbCloudDataSignature(data){return JSON.stringify(Object.keys(data||{}).sort().map(k=>[k,data[k]]));}
+function vbMergeCloudData(local,remote,localNewer){
+  const merged=Object.assign({},localNewer?remote:local,localNewer?local:remote);
+  const a=vbParseCloudSave(local.vb_save),b=vbParseCloudSave(remote.vb_save),save=Object.assign({},localNewer?b:a,localNewer?a:b);
+  for(const key of ['kills','bosses','wins','deathless','bestWave','bank','endlessBest'])save[key]=Math.max(Number(a[key])||0,Number(b[key])||0);
+  save.owned=[...new Set([...(Array.isArray(a.owned)?a.owned:[]),...(Array.isArray(b.owned)?b.owned:[])])];
+  save.guns=[...new Set(['pistol',...(Array.isArray(a.guns)?a.guns:[]),...(Array.isArray(b.guns)?b.guns:[])])];
+  save.forge=Object.assign({},a.forge||{});Object.keys(b.forge||{}).forEach(k=>save.forge[k]=Math.max(Number(save.forge[k])||0,Number(b.forge[k])||0));
+  if(!save.owned.includes(save.sel))save.sel=save.owned.includes(a.sel)?a.sel:(b.sel||'vanguard');
+  if(!save.guns.includes(save.gun))save.gun=save.guns.includes(a.gun)?a.gun:'pistol';
+  merged.vb_save=JSON.stringify(save);
+  const ach=[...new Set([...vbParseArray(local.vb_ach),...vbParseArray(remote.vb_ach)])];if(ach.length)merged.vb_ach=JSON.stringify(ach);
+  const high=Math.max(Number(local.vb_hs)||0,Number(remote.vb_hs)||0);merged.vb_hs=String(high);
+  const scores=[...vbParseArray(local.vb_lb),...vbParseArray(remote.vb_lb)].filter(x=>x&&Number.isFinite(Number(x.score))).sort((x,y)=>Number(y.score)-Number(x.score));
+  const seen=new Set();merged.vb_lb=JSON.stringify(scores.filter(x=>{const k=[x.score,x.wave,x.kills,x.runId].join(':');if(seen.has(k))return false;seen.add(k);return true;}).slice(0,5));
+  VB_BACKUP_KEYS.forEach(k=>{if(typeof merged[k]!=='string'&&typeof (localNewer?remote[k]:local[k])==='string')merged[k]=localNewer?remote[k]:local[k];});
+  return merged;
+}
+function vbParseArray(raw){try{const x=JSON.parse(raw||'[]');return Array.isArray(x)?x:[];}catch(_){return [];}}
+function vbApplyCloudData(data,updatedAt){
+  vbCloudLoading=true;vbSuppressCloudSchedule=true;
+  try{VB_BACKUP_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(data,k))STORE.setItem(k,data[k]);else STORE.removeItem(k);});reloadFromStore();localStorage.setItem('vb_cloud_local_change_at',String(Number(updatedAt)||Date.now()));}
+  finally{vbSuppressCloudSchedule=false;vbCloudLoading=false;}
+}
+async function vbCloudFlush(){
+  if(!vbCloudUid)return;if(vbCloudLoading)return;if(vbCloudSaving){vbCloudPending=true;return;}
+  clearTimeout(vbCloudTimer);vbCloudTimer=null;const parent=window.parent;
+  if(parent===window||typeof parent.__hrrWriteCloudGameSave!=='function'){vbCloudSetStatus('Cloud sync is available on the HRR Studios website after you sign in.');return;}
+  const data=vbCollectCloudData(),signature=vbCloudDataSignature(data);if(signature===vbCloudSignature){vbCloudSetStatus('Cloud save is up to date.');return;}clearTimeout(vbCloudTimer);vbCloudTimer=null;
+  vbCloudSaving=true;vbCloudSetStatus('Saving progress to your private cloud save…');
+  try{await parent.__hrrWriteCloudGameSave(vbCloudUid,data);vbCloudSignature=signature;localStorage.setItem('vb_cloud_last_synced',String(Date.now()));vbCloudSetStatus('Cloud save is up to date.');}
+  catch(error){console.error('[VOID BREACH cloud save]',error);vbCloudSetStatus('Cloud sync could not finish. Your progress is still saved on this device; it will retry after your next change.');}
+  finally{vbCloudSaving=false;if(vbCloudPending){vbCloudPending=false;vbScheduleCloudSave(500);}}
+}
+function vbScheduleCloudSave(delay=8000){if(!vbCloudUid||vbCloudLoading)return;clearTimeout(vbCloudTimer);vbCloudTimer=setTimeout(vbCloudFlush,delay);}
+window.addEventListener('vb-local-save-change',()=>vbScheduleCloudSave());
+window.addEventListener('pagehide',()=>{if(vbCloudUid)vbCloudFlush();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&vbCloudUid)vbCloudFlush();});
+window.__vbCloudAuthChanged=async function(uid){
+  if(uid===vbCloudUid)return;clearTimeout(vbCloudTimer);vbCloudTimer=null;vbCloudUid=uid||null;vbCloudSignature='';
+  if(!vbCloudUid){vbCloudSetStatus('Local save is active on this device. Sign in with a verified email to sync privately.');return;}
+  const localOwner=localStorage.getItem('vb_cloud_owner_uid')||'';if(localOwner&&localOwner!==vbCloudUid){vbCloudUid=null;vbCloudSetStatus('This device save is linked to a different account. Sign back into that account to sync it, or reset this device save before switching accounts.');return;}
+  if(window.parent===window||typeof window.parent.__hrrReadCloudGameSave!=='function'){vbCloudSetStatus('Cloud save is available when opened from HRR Studios.');return;}
+  vbCloudSetStatus('Checking your private cloud save…');vbCloudLoading=true;
+  try{
+    const remote=await window.parent.__hrrReadCloudGameSave(vbCloudUid);
+    if(!remote){localStorage.setItem('vb_cloud_owner_uid',vbCloudUid);vbCloudSignature='';vbCloudLoading=false;vbCloudSetStatus('Setting up your cloud save…');await vbCloudFlush();return;}
+    const local=vbCollectCloudData(),localTime=Number(STORE.getItem('vb_cloud_local_change_at'))||0,remoteTime=Number(remote.updatedAtMs)||0;
+    const merged=vbMergeCloudData(local,remote.data||{},localTime>remoteTime);vbApplyCloudData(merged,Math.max(localTime,remoteTime));localStorage.setItem('vb_cloud_owner_uid',vbCloudUid);vbCloudSignature=vbCloudDataSignature(remote.data||{});vbCloudLoading=false;
+    if(vbCloudDataSignature(merged)!==vbCloudSignature){vbCloudSetStatus('Combining this device with your cloud save…');await vbCloudFlush();}else vbCloudSetStatus('Cloud save loaded and up to date.');
+  }catch(error){vbCloudLoading=false;console.error('[VOID BREACH cloud load]',error);vbCloudSetStatus('Cloud save could not load. Your local progress is unchanged.');}
+};
+window.__vbFlushCloudSave=vbCloudFlush;
+window.__vbClearCloudSaveForUser=function(uid){if(localStorage.getItem('vb_cloud_owner_uid')!==uid)return false;vbSuppressCloudSchedule=true;try{VB_BACKUP_KEYS.forEach(k=>STORE.removeItem(k));localStorage.removeItem('vb_cloud_local_change_at');localStorage.removeItem('vb_cloud_last_synced');localStorage.removeItem('vb_cloud_owner_uid');reloadFromStore();vbCloudUid=null;vbCloudSignature='';vbCloudSetStatus('Local save cleared with the account.');return true;}finally{vbSuppressCloudSchedule=false;}};
 function vbOpenSaveManager(){
   let el=document.getElementById('vb-save-manager');
   if(!el){
-    const css=document.createElement('style');css.textContent='#vb-save-manager [hidden]{display:none!important}#vb-save-manager{position:fixed;inset:0;z-index:100000;display:none;place-items:center;padding:16px;background:#000d;backdrop-filter:blur(9px);font:13px Arial,sans-serif;color:#eaf6ff}#vb-save-manager.open{display:grid}#vb-save-manager .card{width:min(100%,510px);max-height:90dvh;overflow:auto;padding:22px;background:linear-gradient(150deg,#102033,#070b12 70%);border:1px solid #087b9b;border-radius:12px;box-shadow:0 24px 80px #000}#vb-save-manager .kicker{font:700 10px monospace;letter-spacing:.2em;color:#63def7}#vb-save-manager h2{font-size:25px;margin:9px 0}#vb-save-manager p{color:#a9bdce;line-height:1.55;margin:10px 0 15px}#vb-save-manager .meta{white-space:pre-line;overflow-wrap:anywhere;background:#07121e;border:1px solid #20394d;border-radius:7px;padding:12px;font:11px/1.7 monospace;color:#b5d9e7}#vb-save-manager .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}#vb-save-manager button{min-height:44px;padding:10px;border:1px solid #24516a;border-radius:6px;background:#0b1b2b;color:#e4faff;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer}#vb-save-manager .primary{background:#06394b;border-color:#00bfe9}#vb-save-manager .danger{background:#4b1820;border-color:#e14b60}#vb-save-manager .warning{color:#ffd08b}#vb-save-manager .status{min-height:34px;color:#8ddfff;line-height:1.5}#vb-save-manager .footer{text-align:right}#vb-save-manager input{display:none}@media(max-width:420px){#vb-save-manager .card{padding:17px}#vb-save-manager .actions{grid-template-columns:1fr}}';document.head.appendChild(css);
-    el=document.createElement('div');el.id='vb-save-manager';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.innerHTML='<section class="card"><div class="kicker">HRR STUDIOS / PLAYER DATA</div><h2> SAVE MANAGER</h2><p>Export a portable backup of your VOID BREACH progress. Your backup is a file on your device; no account or email is needed.</p><div class="meta" id="vb-sm-current"></div><div class="actions"><button class="primary" id="vb-sm-export">↓ EXPORT SAVE</button><button id="vb-sm-choose">↑ IMPORT BACKUP</button></div><input id="vb-sm-file" type="file" accept=".json,application/json"><div class="meta" id="vb-sm-preview" hidden></div><div class="actions" id="vb-sm-actions" hidden><button class="danger" id="vb-sm-confirm">REPLACE CURRENT SAVE</button><button id="vb-sm-cancel">CANCEL</button></div><p class="warning">Import replaces the current progress on this device. A safety backup will download before anything is replaced.</p><div class="status" id="vb-sm-status" role="status" aria-live="polite"></div><div class="footer"><button id="vb-sm-close">CLOSE</button></div></section>';
+    const css=document.createElement('style');css.textContent='#vb-save-manager{position:fixed;inset:0;z-index:100000;display:none;place-items:center;padding:16px;background:#000d;backdrop-filter:blur(9px);font:13px Arial,sans-serif;color:#eaf6ff}#vb-save-manager.open{display:grid}#vb-save-manager .card{width:min(100%,510px);max-height:90dvh;overflow:auto;padding:22px;background:linear-gradient(150deg,#102033,#070b12 70%);border:1px solid #087b9b;border-radius:12px;box-shadow:0 24px 80px #000}#vb-save-manager .kicker{font:700 10px monospace;letter-spacing:.2em;color:#63def7}#vb-save-manager h2{font-size:25px;margin:9px 0}#vb-save-manager p{color:#a9bdce;line-height:1.55;margin:10px 0 15px}#vb-save-manager .meta{white-space:pre-line;overflow-wrap:anywhere;background:#07121e;border:1px solid #20394d;border-radius:7px;padding:12px;font:11px/1.7 monospace;color:#b5d9e7}#vb-save-manager .actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}#vb-save-manager button{min-height:44px;padding:10px;border:1px solid #24516a;border-radius:6px;background:#0b1b2b;color:#e4faff;font-size:11px;font-weight:800;letter-spacing:.06em;cursor:pointer}#vb-save-manager .primary{background:#06394b;border-color:#00bfe9}#vb-save-manager .status{min-height:34px;color:#8ddfff;line-height:1.5}#vb-save-manager .footer{text-align:right}@media(max-width:420px){#vb-save-manager .card{padding:17px}.actions{grid-template-columns:1fr}}';document.head.appendChild(css);
+    el=document.createElement('div');el.id='vb-save-manager';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.innerHTML='<section class="card"><div class="kicker">HRR STUDIOS / PLAYER DATA</div><h2>SAVE MANAGER</h2><p>Progress and settings stay on this device. Sign in with a verified email account on HRR Studios to sync this same save set privately to Firebase. Cloud saves update after important progress changes and when you leave the game. You can still export a file copy; importing is replaced by cloud sync.</p><div class="meta" id="vb-sm-current"></div><div class="actions"><button class="primary" id="vb-sm-export">↓ EXPORT SAVE FILE</button><button id="vb-sm-sync">☁ SAVE TO CLOUD NOW</button></div><div class="status" id="vb-sm-status" role="status" aria-live="polite"></div><div class="footer"><button id="vb-sm-close">CLOSE</button></div></section>';
     document.body.appendChild(el);
-    const q=id=>el.querySelector('#'+id),file=q('vb-sm-file'),preview=q('vb-sm-preview'),actions=q('vb-sm-actions'),status=q('vb-sm-status');let pending=null;
+    const q=id=>el.querySelector('#'+id),status=q('vb-sm-status');
     const info=()=> 'HIGH SCORE  '+Number(HS||0).toLocaleString()+'\nBANKED COINS  '+Number(SAVE.bank||0).toLocaleString()+'\nENEMIES DEFEATED  '+Number(SAVE.kills||0).toLocaleString()+'\nUNLOCKED SHIPS  '+((SAVE.owned||[]).length+1)+'\nACHIEVEMENTS  '+(unlockedAch?unlockedAch.size:0);
     q('vb-sm-export').onclick=()=>{status.textContent=vbDownloadBackup('backup')?'Backup download started. Keep the JSON file somewhere safe.':'Could not create the backup. Check device storage and try again.';};
-    q('vb-sm-choose').onclick=()=>file.click();
-    q('vb-sm-cancel').onclick=()=>{pending=null;file.value='';preview.hidden=true;actions.hidden=true;status.textContent='Import cancelled. Your current save is unchanged.';};
-    file.onchange=()=>{const f=file.files&&file.files[0];pending=null;preview.hidden=true;actions.hidden=true;if(!f)return;if(f.size>1048576){status.textContent='Backup files must be smaller than 1 MB.';file.value='';return;}
-      const reader=new FileReader();reader.onload=()=>{try{pending=vbValidateBackup(String(reader.result||''));const s=pending.save,d=pending.data,ach=d.vb_ach?JSON.parse(d.vb_ach).length:0,lb=d.vb_lb?JSON.parse(d.vb_lb).length:0;
-        preview.textContent='FILE  '+f.name+'\nEXPORTED  '+(Number.isNaN(Date.parse(pending.date))?'Unknown':new Date(pending.date).toLocaleString())+'\nHIGH SCORE  '+Number(d.vb_hs||0).toLocaleString()+'\nBANKED COINS  '+s.bank.toLocaleString()+'\nENEMIES DEFEATED  '+s.kills.toLocaleString()+'\nUNLOCKED SHIPS  '+(s.owned.length+1)+'\nACHIEVEMENTS  '+ach+'\nLOCAL TOP SCORES  '+lb;preview.hidden=false;actions.hidden=false;status.textContent='Backup validated. Your current save has not been changed.';
-      }catch(e){status.textContent=e.message||'Could not read this backup.';file.value='';}};reader.onerror=()=>status.textContent='Could not read the selected file.';reader.readAsText(f);};
-    q('vb-sm-confirm').onclick=()=>{if(!pending)return;if(!confirm('Replace your current VOID BREACH save with this backup? A safety backup downloads first.'))return;
-      if(!vbDownloadBackup('before-import')){status.textContent='Safety backup failed, so import was stopped. Current progress is unchanged.';return;}
-      const before={};VB_BACKUP_KEYS.forEach(k=>before[k]=localStorage.getItem(k));
-      try{VB_BACKUP_KEYS.forEach(k=>{if(Object.prototype.hasOwnProperty.call(pending.data,k))localStorage.setItem(k,pending.data[k]);else localStorage.removeItem(k);});reloadFromStore();persist();saveAch();saveOpt();q('vb-sm-current').textContent=info();status.textContent='Import successful. Your progress and settings are restored.';pending=null;file.value='';preview.hidden=true;actions.hidden=true;
-      }catch(e){VB_BACKUP_KEYS.forEach(k=>{try{if(before[k]===null)localStorage.removeItem(k);else localStorage.setItem(k,before[k]);}catch(_){}});reloadFromStore();status.textContent='Import failed. The previous save was restored; try again.';}};
-    const close=()=>{el.classList.remove('open');pending=null;file.value='';preview.hidden=true;actions.hidden=true;status.textContent='';};
+    q('vb-sm-sync').onclick=()=>{if(!vbCloudUid){status.textContent='Sign in with a verified email account on HRR Studios to enable cloud saves.';return;}vbCloudFlush();};
+    const close=()=>{el.classList.remove('open');status.textContent='';};
     q('vb-sm-close').onclick=close;el.onclick=e=>{if(e.target===el)close();};el.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();close();}};
-    el._vbOpen=()=>{q('vb-sm-current').textContent=info();el.classList.add('open');q('vb-sm-close').focus();};
+    el._vbOpen=()=>{q('vb-sm-current').textContent=info();status.textContent=vbCloudStatus;el.classList.add('open');q('vb-sm-close').focus();};
   }
   el._vbOpen();
 }

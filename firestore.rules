@@ -1,6 +1,27 @@
+// Assumed data model:
+// votes/{uid}: private game vote; vote, reasons, updatedAt, expiresAt.
+// gameSaves/{uid}: private VOID BREACH backup data map and schema timestamp.
+// profiles/{uid}: private unique username and lowercase usernameKey.
+// usernameClaims/{lowercase-name}: private ownerUid reservation; never listable.
+// All records are scoped to Firebase Authentication IDs. Guest users can only
+// create rating records; only verified email accounts can use cloud saves.
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isVerifiedEmailAccount() {
+      return isAuthenticated()
+        && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email_verified == true;
+    }
+
     function validReasons(reasons) {
       return reasons is map
         && reasons.size() <= 3
@@ -21,28 +42,112 @@ service cloud.firestore {
         && (!('too-difficult' in reasons) || reasons['too-difficult'] == true)
         && (!('too-easy' in reasons) || reasons['too-easy'] == true)
         && (!('bugs-glitches' in reasons) || reasons['bugs-glitches'] == true)
-        && (!('controls' in reasons) || reasons.controls == true)
-        && (!('content' in reasons) || reasons.content == true)
-        && (!('performance' in reasons) || reasons.performance == true);
+        && (!('controls' in reasons) || reasons['controls'] == true)
+        && (!('content' in reasons) || reasons['content'] == true)
+        && (!('performance' in reasons) || reasons['performance'] == true);
     }
 
     function validVote() {
       let data = request.resource.data;
-      let reasons = data.reasons;
-      return data.keys().hasAll(['vote', 'reasons'])
-        && data.keys().hasOnly(['vote', 'reasons'])
+      return data.keys().hasAll(['vote', 'reasons', 'updatedAt', 'expiresAt'])
+        && data.keys().hasOnly(['vote', 'reasons', 'updatedAt', 'expiresAt'])
         && data.vote is string
         && data.vote in ['like', 'dislike']
-        && validReasons(reasons);
+        && validReasons(data.reasons)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && data.expiresAt is timestamp
+        && data.expiresAt > request.time + duration.value(364, 'd')
+        && data.expiresAt < request.time + duration.value(366, 'd');
+    }
+
+    function validSaveData(data) {
+      return data is map
+        && data.keys().hasAll(['vb_save'])
+        && data.keys().hasOnly([
+          'vb_save', 'vb_ach', 'vb_hs', 'vb_lb', 'vb_opt',
+          'vb_gq', 'vb_auto', 'vb_touch_aim_sens', 'vb_mute', 'vb_ver'
+        ])
+        && data.size() <= 10
+        && data.vb_save is string && data.vb_save.size() <= 120000
+        && (!('vb_ach' in data) || (data.vb_ach is string && data.vb_ach.size() <= 40000))
+        && (!('vb_hs' in data) || (data.vb_hs is string && data.vb_hs.matches('^[0-9]{1,13}$')))
+        && (!('vb_lb' in data) || (data.vb_lb is string && data.vb_lb.size() <= 12000))
+        && (!('vb_opt' in data) || (data.vb_opt is string && data.vb_opt.size() <= 2000))
+        && (!('vb_gq' in data) || (data.vb_gq is string && data.vb_gq.matches('^[0-3]$')))
+        && (!('vb_auto' in data) || (data.vb_auto is string && data.vb_auto.matches('^[01]$')))
+        && (!('vb_touch_aim_sens' in data) || (data.vb_touch_aim_sens is string && data.vb_touch_aim_sens.matches('^[0-2]$')))
+        && (!('vb_mute' in data) || (data.vb_mute is string && data.vb_mute.matches('^[01]$')))
+        && (!('vb_ver' in data) || (data.vb_ver is string && data.vb_ver.size() <= 40));
+    }
+
+    function validGameSave() {
+      let data = request.resource.data;
+      return data.keys().hasAll(['schemaVersion', 'data', 'updatedAt'])
+        && data.keys().hasOnly(['schemaVersion', 'data', 'updatedAt'])
+        && data.schemaVersion == 1
+        && validSaveData(data.data)
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    function validProfile(data, userId) {
+      return data.keys().hasAll(['username', 'usernameKey', 'updatedAt'])
+        && data.keys().hasOnly(['username', 'usernameKey', 'updatedAt'])
+        && data.username is string
+        && data.username.matches('^[A-Za-z0-9_-]{3,20}$')
+        && data.usernameKey is string
+        && data.usernameKey.matches('^[a-z0-9_-]{3,20}$')
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time
+        && getAfter(/databases/$(database)/documents/usernameClaims/$(data.usernameKey)).data.ownerUid == userId
+        && getAfter(/databases/$(database)/documents/usernameClaims/$(data.usernameKey)).data.usernameKey == data.usernameKey;
+    }
+
+    function validUsernameClaim(data, handle, userId) {
+      return data.keys().hasAll(['ownerUid', 'usernameKey'])
+        && data.keys().hasOnly(['ownerUid', 'usernameKey'])
+        && data.ownerUid == userId
+        && data.usernameKey == handle
+        && handle.matches('^[a-z0-9_-]{3,20}$')
+        && getAfter(/databases/$(database)/documents/profiles/$(userId)).data.usernameKey == handle;
     }
 
     match /votes/{userId} {
-      allow read: if request.auth != null && request.auth.uid == userId;
-      allow create, update: if request.auth != null
-        && request.auth.uid == userId
-        && validVote();
-      allow delete: if request.auth != null
-        && request.auth.uid == userId;
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && validVote();
+      allow delete: if isOwner(userId);
+    }
+
+    match /gameSaves/{userId} {
+      allow get: if isVerifiedEmailAccount() && isOwner(userId);
+      allow list: if false;
+      allow create, update: if isVerifiedEmailAccount() && isOwner(userId) && validGameSave();
+      allow delete: if isOwner(userId);
+    }
+
+    match /profiles/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && validProfile(request.resource.data, userId);
+      allow update: if isOwner(userId)
+        && validProfile(request.resource.data, userId)
+        && (request.resource.data.usernameKey == resource.data.usernameKey
+          || !existsAfter(/databases/$(database)/documents/usernameClaims/$(resource.data.usernameKey)));
+      allow delete: if isOwner(userId)
+        && !existsAfter(/databases/$(database)/documents/usernameClaims/$(resource.data.usernameKey));
+    }
+
+    match /usernameClaims/{handle} {
+      allow get: if isOwner(resource.data.ownerUid);
+      allow list: if false;
+      allow create: if isAuthenticated() && validUsernameClaim(request.resource.data, handle, request.auth.uid);
+      allow update: if isOwner(resource.data.ownerUid)
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && validUsernameClaim(request.resource.data, handle, request.auth.uid);
+      allow delete: if isOwner(resource.data.ownerUid)
+        && (!existsAfter(/databases/$(database)/documents/profiles/$(resource.data.ownerUid))
+          || getAfter(/databases/$(database)/documents/profiles/$(resource.data.ownerUid)).data.usernameKey != handle);
     }
   }
 }
