@@ -2282,7 +2282,7 @@ window.addEventListener('error',function(){try{if(window.parent!==window)window.
   modeGrid.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)chooseMode(b.dataset.mode);});
   const closeTools=()=>{captureAction=null;tools.classList.remove('open');if(pausedByTools){pausedByTools=false;G.paused=false;sfx.resume();if([ST.PLAY,ST.BOSS].includes(G.state))GAME_HOOKS.gameplayStart();}};
   openTools.addEventListener('click',()=>{captureAction=null;drawControls();if([ST.PLAY,ST.BOSS].includes(G.state)&&!G.paused){G.paused=true;pausedByTools=true;GAME_HOOKS.gameplayStop();}tools.classList.add('open');document.getElementById('vb-tools-title').focus();});
-  window.addEventListener('vb-screen-state',e=>{openTools.style.display=e.detail===ST.MENU?'block':'none';});
+  window.addEventListener('vb-screen-state',e=>{openTools.style.display=e.detail===ST.MENU?'block':'none';document.getElementById('vb-save-status').style.display=[ST.PLAY,ST.BOSS,ST.STATS,ST.UPGRADE].includes(e.detail)?'none':'block';});
   document.getElementById('vb-tools-close').addEventListener('click',closeTools);
   tools.addEventListener('click',e=>{if(e.target===tools)closeTools();});
   document.addEventListener('keydown',e=>{
