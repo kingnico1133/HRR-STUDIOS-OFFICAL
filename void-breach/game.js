@@ -82,7 +82,7 @@ function drawTitle(c,txt,x,y,size,t){
   c.shadowBlur=GQ>=1?50:20;c.shadowColor='#00f5ff';c.fillStyle=g;c.fillText(txt,x,y);
   c.shadowBlur=0;c.globalAlpha=.6;c.lineWidth=1;c.strokeStyle='rgba(255,255,255,.7)';c.strokeText(txt,x,y);c.restore();}
 let CUR=null;
-const OPT={shake:true,nums:true,fps:false,reduceMotion:false,colorSafe:false,largeHud:false,volume:70,controls:{}};try{Object.assign(OPT,JSON.parse(STORE.getItem('vb_opt')||'{}'));}catch(e){}
+const OPT={shake:true,nums:true,fps:false,reduceMotion:false,colorSafe:false,largeHud:false,volume:70,computerControls:false,controls:{}};try{Object.assign(OPT,JSON.parse(STORE.getItem('vb_opt')||'{}'));}catch(e){}
 const DEFAULT_CONTROLS={up:'KeyW',down:'KeyS',left:'KeyA',right:'KeyD',dash:'ShiftLeft',nova:'KeyQ',pause:'KeyP',mute:'KeyM'};
 OPT.controls=Object.assign({},DEFAULT_CONTROLS,OPT.controls||{});
 const saveOpt=()=>{try{STORE.setItem('vb_opt',JSON.stringify(OPT));}catch(e){}};
@@ -187,11 +187,11 @@ function makeScan(){const n=document.createElement('canvas');n.width=4;n.height=
 let leaderboard=[];
 try{leaderboard=JSON.parse(STORE.getItem('vb_lb')||'[]');}catch(e){}
 let _runId=0; // unique per game session — incremented in Game.start()
-function saveToLeaderboard(score,wave,kills){
+function saveToLeaderboard(score,wave,kills,mode){
   // A run may call this multiple times if the player revives (death, then win, etc).
   // Replace any earlier entry from THIS run instead of stacking duplicates.
   leaderboard=leaderboard.filter(e=>e.runId!==_runId);
-  leaderboard.push({score,wave,kills,runId:_runId});
+  leaderboard.push({score,wave,kills,mode:mode||'normal',runId:_runId});
   leaderboard.sort((a,b)=>b.score-a.score);
   leaderboard=leaderboard.slice(0,5);
   try{STORE.setItem('vb_lb',JSON.stringify(leaderboard));}catch(e){}
@@ -806,8 +806,8 @@ class Touch{
     this.fire={active:false};                                   // true while the aim thumb is down
     this.dash={x:W-62,y:H-212,r:40,active:false,id:null};
     this.nova={x:W-62,y:H-308,r:34,active:false,id:null};
-    this.isMobile=IS_TOUCH;
-    if(this.isMobile)this._bind();
+    this.isMobile=IS_TOUCH&&!OPT.computerControls;
+    if(IS_TOUCH)this._bind();
   }
   _sc(t){const r=canvas.getBoundingClientRect();return{x:(t.clientX-r.left)*(W/r.width),y:(t.clientY-r.top)*(H/r.height)};}
   _bind(){
@@ -824,6 +824,7 @@ class Touch{
     this.dash.active=false;this.dash.id=null;this.nova.active=false;this.nova.id=null;
   }
   _s(t){
+    if(!this.isMobile)return;
     const{x,y}=this._sc(t),g=CUR;
     if(g&&g.touchUi(x,y)){g._tapAt(t.clientX,t.clientY);return;}      // menus, cards, pause… behave like a mouse click
     if(Math.hypot(x-this.nova.x,y-this.nova.y)<this.nova.r+16){this.nova.active=true;this.nova.id=t.identifier;}
@@ -1153,7 +1154,7 @@ class Game{
 
   _nextWave(){
     this.wave++;currentWave=this.wave;GAME_HOOKS.reportProgress((this.wave-1)/this.TOTAL*100);
-    if(this.wave>this.TOTAL&&!this.endless){SAVE.wins++;if(this.deathCount===0)SAVE.deathless++;this.pilotRating=this._calculatePilotRating();SAVE.bestPilotRating=Math.max(Number(SAVE.bestPilotRating)||0,this.pilotRating);this._endRun();GAME_HOOKS.happyTime();saveHS(this.score);this._lbRank=saveToLeaderboard(this.score,this.wave,this.totalKills);GAME_HOOKS.submitScore(this.score);this.state=ST.WIN;_stopMusic();return;}
+    if(this.wave>this.TOTAL&&!this.endless){SAVE.wins++;if(this.deathCount===0)SAVE.deathless++;this.pilotRating=this._calculatePilotRating();SAVE.bestPilotRating=Math.max(Number(SAVE.bestPilotRating)||0,this.pilotRating);this._endRun();GAME_HOOKS.happyTime();saveHS(this.score);this._lbRank=saveToLeaderboard(this.score,this.wave,this.totalKills,this.runMode);GAME_HOOKS.submitScore(this.score);this.state=ST.WIN;_stopMusic();return;}
     this._theme=null;this.bullets=[];this.enemies=[];this.obs=this._genObs();dc.clearRect(0,0,AR.w,AR.h);this.bolts=[];this.pickups=[];this.wells=[];
     if(this.wave%4===0){this.state=ST.BOSS;this.bossT=3.4;sfx.boss();_desiredMusicMode='boss';if(AC&&audioOn)_startMusic('boss');}
     else{this.state=ST.PLAY;this._spawnWave();_desiredMusicMode='normal';if(AC&&audioOn)_startMusic('normal');}
@@ -1331,7 +1332,7 @@ class Game{
     this.enemies=es.filter(e=>!e.dead);this.bullets=bs.filter(b=>!b.dead);this.parts=ps.filter(q=>q.life>0);
     this._checkAchievements();
     if(p.dead){
-      GAME_HOOKS.clearContext();this.pilotRating=this._calculatePilotRating();SAVE.bestPilotRating=Math.max(Number(SAVE.bestPilotRating)||0,this.pilotRating);this._endRun();saveHS(this.score);this._lbRank=saveToLeaderboard(this.score,this.wave,this.totalKills);GAME_HOOKS.submitScore(this.score);
+      GAME_HOOKS.clearContext();this.pilotRating=this._calculatePilotRating();SAVE.bestPilotRating=Math.max(Number(SAVE.bestPilotRating)||0,this.pilotRating);this._endRun();saveHS(this.score);this._lbRank=saveToLeaderboard(this.score,this.wave,this.totalKills,this.runMode);GAME_HOOKS.submitScore(this.score);
       this.fx.addShake(18,.8);this.fx.addFlash('#ff0000',.8);this.fx.addChroma(1);this.fx.addFreeze(.12);
       for(let i=0;i<GQP(50);i++)ps.push(new Particle(p.x,p.y,rand(-250,250),rand(-250,250),'#00f5ff',rand(.6,1.6),rand(3,11),true,i%3===0));
       this.shockwaves.push(new Shockwave(p.x,p.y,'#00f5ff',100));
@@ -1658,7 +1659,7 @@ class Game{
   _winBtns(){const y=H/2+104,h=IS_TOUCH?46:38,w=150,x0=W/2-250;return[['home',x0],['again',x0+175],['endless',x0+350]].map(([id,x])=>({id,x,y,w,h}));}
   _goHome(){GAME_HOOKS.gameplayStop();GAME_HOOKS.clearContext();this.paused=false;this.state=ST.MENU;_desiredMusicMode='normal';if(AC&&audioOn)_startMusic('normal');sfx.resume();}
   _startEndless(){
-    const p=this.player;this.endless=true;this.state=ST.PLAY;this.wave--;
+    const p=this.player;this.endless=true;this.runMode=this.difficulty==='normal'?'normalEndless':`${this.difficulty}Endless`;this.state=ST.PLAY;this.wave--;
     p.hp=Math.min(p.maxHp,p.hp+Math.ceil(p.maxHp*.35));p.inv=1.5;p.dead=false;this.parts=[];this.rewardVisible=false;
     sfx.epic();this.fx.addFlash('#ff9a2e',.4);this._nextWave();
   }
@@ -1671,7 +1672,7 @@ class Game{
   _resetAll(){
     VB_BACKUP_KEYS.forEach(k=>STORE.removeItem(k));
     Object.assign(SAVE,{kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bestPilotRating:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0});
-    HS=0;leaderboard=[];unlockedAch=new Set();Object.assign(OPT,{shake:true,nums:true,fps:false,reduceMotion:false,colorSafe:false,largeHud:false,volume:70,controls:Object.assign({},DEFAULT_CONTROLS)});
+    HS=0;leaderboard=[];unlockedAch=new Set();Object.assign(OPT,{shake:true,nums:true,fps:false,reduceMotion:false,colorSafe:false,largeHud:false,volume:70,computerControls:false,controls:Object.assign({},DEFAULT_CONTROLS)});
     acceptPrivacy();persist();STORE.setItem('vb_ver','10.7');GAME_HOOKS._pct=-1;if(!vbCloudUid){localStorage.removeItem('vb_cloud_owner_uid');localStorage.removeItem('vb_cloud_local_change_at');const activeUid=window.parent!==window?window.parent.__hrrCloudAccountUid:null;if(activeUid)setTimeout(()=>window.__vbCloudAuthChanged(activeUid),0);}
     sfx.epic();this.fx.addFlash('#ff2244',.4);
   }
@@ -1922,17 +1923,18 @@ class Game{
     c.fillStyle='rgba(35,90,125,1)';c.font='10px "Courier New"';c.textAlign='center';c.fillText(`12 WAVES + ENDLESS  ·  13 WEAPONS  ·  ${UPGRADES.length} UPGRADES`,W/2,H/2+68);
     if(leaderboard.length>0){
       // Top-3 local leaderboard, top-right corner
-      const lbW=172,lbX=W-lbW-12,lbY=16,rows=Math.min(3,leaderboard.length),lbH=26+rows*15+6;
+      const lbW=210,lbX=W-lbW-12,lbY=16,rows=Math.min(3,leaderboard.length),lbH=27+rows*25+4;
       c.save();c.fillStyle='rgba(4,9,20,.82)';c.strokeStyle='rgba(255,200,40,.45)';c.lineWidth=1;
       c.fillRect(lbX,lbY,lbW,lbH);c.strokeRect(lbX,lbY,lbW,lbH);
       c.fillStyle='rgba(255,215,0,1)';c.font='bold 10px "Courier New"';c.textAlign='center';
       c.fillText('🏆 TOP SCORES',lbX+lbW/2,lbY+16);
       leaderboard.slice(0,3).forEach((e,i)=>{
-        const ry=lbY+32+i*15;
+        const ry=lbY+31+i*25;
+        const modeLabel=({easy:'EASY',normal:'MEDIUM',hard:'HARD',easyEndless:'EASY ENDLESS',normalEndless:'MEDIUM ENDLESS',hardEndless:'HARD ENDLESS'})[e.mode]||'MEDIUM';
         c.fillStyle='rgba(190,205,220,.9)';c.font='9px "Courier New"';c.textAlign='left';
-        c.fillText(`${i+1}.`,lbX+9,ry);
-        c.fillStyle='rgba(255,225,110,1)';c.textAlign='right';
-        c.fillText(`${e.score.toLocaleString()}  ·  W${e.wave}`,lbX+lbW-9,ry);
+        c.fillText(`${i+1}. ${modeLabel} · W${e.wave}`,lbX+9,ry);
+        c.fillStyle='rgba(255,225,110,1)';c.textAlign='right';c.font='bold 10px "Courier New"';
+        c.fillText(Number(e.score||0).toLocaleString(),lbX+lbW-9,ry+11);
       });
       c.restore();
     } else if(HS>0){c.save();c.shadowBlur=10;c.shadowColor='#ffd700';c.fillStyle='rgba(255,215,0,1)';c.font='bold 12px "Courier New"';c.fillText(`🏆  BEST SCORE:  ${HS.toLocaleString()}`,W/2,H/2+88);c.restore();}
@@ -2211,7 +2213,7 @@ function vbMergeCloudData(local,remote,localNewer){
   const ach=[...new Set([...vbParseArray(local.vb_ach),...vbParseArray(remote.vb_ach)])];if(ach.length)merged.vb_ach=JSON.stringify(ach);
   const high=Math.max(Number(local.vb_hs)||0,Number(remote.vb_hs)||0);merged.vb_hs=String(high);
   const scores=[...vbParseArray(local.vb_lb),...vbParseArray(remote.vb_lb)].filter(x=>x&&Number.isFinite(Number(x.score))).sort((x,y)=>Number(y.score)-Number(x.score));
-  const seen=new Set();merged.vb_lb=JSON.stringify(scores.filter(x=>{const k=[x.score,x.wave,x.kills,x.runId].join(':');if(seen.has(k))return false;seen.add(k);return true;}).slice(0,5));
+  const seen=new Set();merged.vb_lb=JSON.stringify(scores.filter(x=>{const k=[x.score,x.wave,x.kills,x.mode||'normal',x.runId].join(':');if(seen.has(k))return false;seen.add(k);return true;}).slice(0,5));
   VB_BACKUP_KEYS.forEach(k=>{if(typeof merged[k]!=='string'&&typeof (localNewer?remote[k]:local[k])==='string')merged[k]=localNewer?remote[k]:local[k];});
   return merged;
 }
@@ -2270,18 +2272,21 @@ function vbOpenSaveManager(){
 
 window.addEventListener('error',function(){try{if(window.parent!==window)window.parent.postMessage({type:'VB_GAME_ERROR'},location.origin);}catch(_){} });
 (async()=>{ reloadFromStore(); const G=new Game();
-  const tools=document.getElementById('vb-tools'),openTools=document.getElementById('vb-tools-open'),modeGrid=document.getElementById('vb-mode-grid'),modeDescription=document.getElementById('vb-mode-description'),volume=document.getElementById('vb-volume'),volumeValue=document.getElementById('vb-volume-value'),controls=document.getElementById('vb-control-grid');
+  const tools=document.getElementById('vb-tools'),openTools=document.getElementById('vb-tools-open'),modeGrid=document.getElementById('vb-mode-grid'),modeDescription=document.getElementById('vb-mode-description'),volume=document.getElementById('vb-volume'),volumeValue=document.getElementById('vb-volume-value'),controls=document.getElementById('vb-control-grid'),computerControls=document.getElementById('vb-computer-controls'),recordGrid=document.getElementById('vb-all-time-records');
   let selectedMode='normal',captureAction=null,pausedByTools=false;
   const modeCopy={easy:'Easy reduces enemy strength and spawn counts. Finish the 12-wave campaign.',normal:'Medium uses the standard challenge. Endless modes keep adding tougher waves.',hard:'Hard increases enemy strength and numbers. Finish the 12-wave campaign.',easyEndless:'Easy Endless continues forever with gentler scaling.',normalEndless:'Medium Endless continues forever with standard scaling.',hardEndless:'Hard Endless never stops; waves and enemies keep getting tougher.'};
   const modeName={easy:'EASY · 12 WAVES',normal:'MEDIUM · 12 WAVES',hard:'HARD · 12 WAVES',easyEndless:'EASY ENDLESS',normalEndless:'MEDIUM ENDLESS',hardEndless:'HARD ENDLESS'};
+  const drawRecords=()=>{const items=[['ALL-TIME HIGH SCORE',Number(HS||0).toLocaleString()],['BEST WAVE',Number(SAVE.bestWave||0)],['BEST PILOT RATING',`${Number(SAVE.bestPilotRating||0)}/10`],['TOTAL ENEMIES DEFEATED',Number(SAVE.kills||0).toLocaleString()],['CAMPAIGN WINS',Number(SAVE.wins||0)],['BEST ENDLESS WAVE',Number(SAVE.endlessBest||0)]];recordGrid.replaceChildren(...items.map(([label,value])=>{const card=document.createElement('div');card.className='record';const title=document.createElement('span');title.textContent=label;const strong=document.createElement('strong');strong.textContent=value;card.append(title,strong);return card;}));};
   const keyLabel=code=>({ShiftLeft:'LEFT SHIFT',ShiftRight:'RIGHT SHIFT',Space:'SPACE',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ControlLeft:'LEFT CTRL',AltLeft:'LEFT ALT'}[code]||String(code||'').replace(/^Key/,'').replace(/^Digit/,'').toUpperCase());
   const drawControls=()=>{controls.replaceChildren();Object.entries({up:'MOVE UP',down:'MOVE DOWN',left:'MOVE LEFT',right:'MOVE RIGHT',dash:'DASH',nova:'VOID NOVA',pause:'PAUSE',mute:'MUTE'}).forEach(([action,label])=>{const text=document.createElement('span');text.textContent=label;const button=document.createElement('button');button.type='button';button.textContent=captureAction===action?'PRESS A KEY…':keyLabel(OPT.controls[action]);button.setAttribute('aria-label',`Remap ${label}`);button.addEventListener('click',()=>{captureAction=action;button.textContent='PRESS A KEY…';button.focus();});controls.append(text,button);});};
   const chooseMode=mode=>{selectedMode=mode;modeGrid.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));modeDescription.textContent=modeCopy[mode];};
   volume.value=String(clamp(Number(OPT.volume)||0,0,100));volumeValue.value=`${volume.value}%`;volumeValue.textContent=`${volume.value}%`;
+  computerControls.checked=!!OPT.computerControls;
+  computerControls.addEventListener('change',()=>{OPT.computerControls=computerControls.checked;G.touch.isMobile=IS_TOUCH&&!OPT.computerControls;G.touch.reset();saveOpt();});
   volume.addEventListener('input',()=>{OPT.volume=Number(volume.value);volumeValue.value=`${volume.value}%`;volumeValue.textContent=`${volume.value}%`;if(MASTER&&AC)MASTER.gain.setTargetAtTime(OPT.volume/100,AC.currentTime,.03);saveOpt();});
   modeGrid.addEventListener('click',e=>{const b=e.target.closest('[data-mode]');if(b)chooseMode(b.dataset.mode);});
   const closeTools=()=>{captureAction=null;tools.classList.remove('open');if(pausedByTools){pausedByTools=false;G.paused=false;sfx.resume();if([ST.PLAY,ST.BOSS].includes(G.state))GAME_HOOKS.gameplayStart();}};
-  openTools.addEventListener('click',()=>{captureAction=null;drawControls();if([ST.PLAY,ST.BOSS].includes(G.state)&&!G.paused){G.paused=true;pausedByTools=true;GAME_HOOKS.gameplayStop();}tools.classList.add('open');document.getElementById('vb-tools-title').focus();});
+  openTools.addEventListener('click',()=>{captureAction=null;drawControls();drawRecords();if([ST.PLAY,ST.BOSS].includes(G.state)&&!G.paused){G.paused=true;pausedByTools=true;GAME_HOOKS.gameplayStop();}tools.classList.add('open');document.getElementById('vb-tools-title').focus();});
   window.addEventListener('vb-screen-state',e=>{openTools.style.display=e.detail===ST.MENU?'block':'none';document.getElementById('vb-save-status').style.display=[ST.PLAY,ST.BOSS,ST.STATS,ST.UPGRADE].includes(e.detail)?'none':'block';});
   document.getElementById('vb-tools-close').addEventListener('click',closeTools);
   tools.addEventListener('click',e=>{if(e.target===tools)closeTools();});

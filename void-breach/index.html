@@ -30,6 +30,11 @@
     #vb-tools .control-grid { display:grid; grid-template-columns:1fr auto; gap:7px; align-items:center; }
     #vb-tools .control-grid button { min-width:110px; }
     #vb-tools .tool-row { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+    #vb-tools .records-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:8px 0 14px; }
+    #vb-tools .record { padding:9px; border:1px solid #1d3c50; border-radius:5px; background:#081522; color:#9ab2c3; font-size:10px; }
+    #vb-tools .record strong { display:block; margin-top:3px; color:#e3f8ff; font-size:14px; }
+    #vb-tools .computer-toggle { display:flex; align-items:flex-start; gap:10px; padding:10px; border:1px solid #1d3c50; border-radius:6px; background:#081522; }
+    #vb-tools .computer-toggle input { width:20px; height:20px; margin:1px 0 0; accent-color:#45cfff; }
     #vb-tools input[type="range"] { width:min(260px,65vw); accent-color:#45cfff; }
     #vb-tools .close-row { display:flex; justify-content:flex-end; margin-top:18px; }
     @media(max-width:430px){#vb-tools{padding:10px}#vb-tools .panel{padding:15px}.mode-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
@@ -54,10 +59,12 @@
       <p id="vb-mode-description">Medium uses the standard challenge. Endless modes keep adding tougher waves.</p><p>Void Forge upgrades are checked at the start of each run. Higher Forge levels increase enemy strength and wave size, so a powerful ship faces a tougher breach.</p>
       <div class="tool-row"><button id="vb-start-mode" type="button">START SELECTED MODE</button></div>
       <h3>Sound volume</h3><div class="tool-row"><label for="vb-volume">Game audio</label><input id="vb-volume" type="range" min="0" max="100" step="5" value="70"><output id="vb-volume-value" for="vb-volume">70%</output></div>
+      <h3>All-time records on this device</h3><div class="records-grid" id="vb-all-time-records" aria-live="polite"></div>
+      <h3>Phone or tablet keyboard + mouse</h3><label class="computer-toggle"><input id="vb-computer-controls" type="checkbox"><span>Use computer controls on this device<p>Turn this on when a keyboard and mouse or trackpad are connected. This hides touch controls. Your choice is saved on this device.</p></span></label>
       <h3>Keyboard controls</h3><p>Tap a button, then press the key you want. Movement defaults also accept arrow keys.</p>
       <div class="control-grid" id="vb-control-grid"></div>
       <h3>Pilot rating</h3><p>Each run gets a personal 1–10 rating based on waves reached, enemies and bosses defeated, combo, pace, and difficulty. Your best rating stays with your save; it is not posted publicly.</p>
-      <h3>Quick mobile guide</h3><p><b>Landscape:</b> left thumb steers; right thumb aims and fires. Tap the ⚡ button to dash and ◈ to use Void Nova. Pause is at the top right. Portrait works too, with the game kept in its original shape; landscape gives more room and larger touch targets.</p>
+      <h3>Quick mobile guide</h3><p><b>Touch mode:</b> in landscape, left thumb steers and right thumb aims and fires. Tap ⚡ to dash and ◈ for Void Nova. Pause is at the top right. Portrait works too. Turn on computer controls above if you have a connected keyboard and mouse or trackpad.</p>
       <div class="close-row"><button id="vb-tools-close" type="button">CLOSE</button></div>
     </div>
   </section>
@@ -119,6 +126,6 @@
       syncButton();
     })();
   </script>
-  <script src="game.js?v=20261215-modes-controls"></script>
+  <script src="game.js?v=20261216-records-input"></script>
 </body>
 </html>
