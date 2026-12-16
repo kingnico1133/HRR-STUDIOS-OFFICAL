@@ -53,7 +53,7 @@ jobs:
           }
           const page = fs.readFileSync('void-breach.html', 'utf8');
           const rules = fs.readFileSync('firestore.rules', 'utf8');
-          if (page.includes('signInAnonymously')) { console.error('Ratings must not create anonymous accounts.'); failures++; }
+          if (!page.includes('id="guest-rate"') || !page.includes('signInAnonymously')) { console.error('Ratings must provide an optional private guest session.'); failures++; }
           if (/allow\s+read\s*:\s*if\s+true\s*;/.test(rules)) { console.error('Vote documents must not be publicly readable.'); failures++; }
           if (failures) process.exit(1);
           console.log('HRR static quality checks passed.');
