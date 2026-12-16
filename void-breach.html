@@ -34,8 +34,8 @@ footer{border-top:1px solid var(--line);padding:25px 0 32px}.foot{display:flex;j
 @media(prefers-reduced-motion:reduce){.vb-load-mark,.vb-load-track i{animation:none!important}.vb-load-track i{width:65%}}
 
 @media(max-width:760px){.hero{grid-template-columns:1fr;padding:52px 0}.hero-art{display:none}.links{gap:13px}.hero h1{font-size:clamp(62px,14vw,88px)}.section-top{align-items:start;flex-direction:column}.stage{height:clamp(410px,65vh,570px)}.rate-row{align-items:flex-start;flex-direction:column}.rate-btn{width:100%}.rating{padding:19px 15px}.breakdowns{grid-template-columns:1fr}.wrap{width:calc(100% - 34px)}}
-@media(max-width:760px){.links a[href="index.html"],.links a[href="#rate"]{display:none}.links{gap:8px}.links a{font-size:9px}.links a.account-join{padding:8px 9px}}
-@media(max-width:430px){.links a:nth-child(2){display:none}.bar{font-size:8px}.underbar{font-size:8px}.votes{gap:7px}.vote{font-size:10px}}
+@media(max-width:760px){.nav{height:auto;min-height:68px;flex-wrap:wrap;gap:8px;padding:10px 0}.links{width:100%;justify-content:space-between;gap:8px;flex-wrap:wrap}.links a[href="index.html"],.links a[href="#rate"]{display:none}.links a{font-size:10px;min-height:34px;display:inline-flex;align-items:center}.links a.account-join{padding:8px 11px;border-radius:999px;background:rgba(31,126,198,.12)}}
+@media(max-width:430px){.links a:nth-child(2){display:none}.links a.account-join{order:5;margin-left:auto}.bar{font-size:8px}.underbar{font-size:8px}.votes{gap:7px}.vote{font-size:10px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*:before,*:after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
 
 /* VOID BREACH: field-console presentation */
@@ -152,7 +152,7 @@ header{background:rgba(6,12,19,.84)!important;border-color:rgba(124,190,232,.14)
   </div>
 </div>
 
-<iframe id="game-frame" src="void-breach/index.html?v=20261215-accessibility" title="VOID BREACH full game" allow="fullscreen"></iframe>
+<iframe id="game-frame" src="void-breach/index.html?v=20261215-modes-controls" title="VOID BREACH full game" allow="fullscreen"></iframe>
 <script>
 (function(){
   var frame=document.getElementById('game-frame'),stage=document.getElementById('stage');
