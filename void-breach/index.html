@@ -15,6 +15,10 @@
     #fullscreenBtn { display:none; position:fixed; z-index:20; top:calc(env(safe-area-inset-top, 0px) + 8px); left:50%; transform:translateX(-50%); width:42px; height:36px; border:1px solid rgba(0,245,255,.55); border-radius:8px; background:rgba(3,12,24,.82); color:#b9f8ff; font:bold 23px/1 Arial,sans-serif; touch-action:manipulation; -webkit-appearance:none; appearance:none; }
     #fullscreenBtn:active { background:rgba(0,70,95,.95); }
     #fullscreenStatus { display:none; position:fixed; z-index:19; top:calc(env(safe-area-inset-top, 0px) + 50px); left:50%; transform:translateX(-50%); width:min(88vw,360px); padding:9px 12px; border:1px solid rgba(0,245,255,.35); border-radius:7px; background:rgba(2,8,18,.94); color:#c5eaf2; font:11px/1.45 'Courier New',monospace; text-align:center; pointer-events:none; }
+    #orientationHint { display:none; position:fixed; z-index:22; top:calc(env(safe-area-inset-top,0px) + 54px); left:50%; transform:translateX(-50%); width:min(92vw,420px); padding:10px 42px 10px 13px; border:1px solid rgba(0,245,255,.4); border-radius:8px; background:rgba(2,8,18,.94); color:#c5eaf2; font:11px/1.45 'Courier New',monospace; text-align:center; }
+    #orientationHint.visible { display:block; }
+    #orientationHint button { position:absolute; right:6px; top:5px; width:32px; height:30px; border:0; background:transparent; color:#c5eaf2; font:bold 20px Arial,sans-serif; touch-action:manipulation; }
+    .my-rating { margin:11px 0; padding:10px 12px; border:1px solid rgba(0,245,255,.24); border-radius:6px; color:#d6f6ff; font:11px/1.5 'Courier New',monospace; }
     #vb-tools-open { display:none; position:fixed; z-index:30; right:10px; bottom:calc(env(safe-area-inset-bottom, 0px) + 42px); min-height:36px; padding:0 12px; border:1px solid rgba(0,245,255,.55); border-radius:8px; background:rgba(3,12,24,.9); color:#b9f8ff; font:bold 11px 'Courier New',monospace; touch-action:manipulation; }
     #vb-save-status { position:fixed; z-index:25; left:50%; bottom:calc(env(safe-area-inset-bottom, 0px) + 8px); transform:translateX(-50%); width:min(94vw,660px); padding:7px 10px; border:1px solid rgba(0,160,205,.4); border-radius:7px; background:rgba(2,8,18,.9); color:#b9e9f4; font:10px/1.4 'Courier New',monospace; text-align:center; pointer-events:none; }
     #vb-tools { position:fixed; z-index:10001; inset:0; display:none; overflow:auto; padding:18px; background:rgba(0,3,9,.94); color:#e7f7ff; font:14px/1.5 'Courier New',monospace; touch-action:pan-y; }
@@ -44,6 +48,7 @@
 <body>
   <button id="fullscreenBtn" type="button" aria-label="Enter fullscreen" title="Fullscreen">⛶</button>
   <div id="fullscreenStatus" role="status" aria-live="polite"></div>
+  <div id="orientationHint" role="status" aria-live="polite">For the clearest view, rotate your phone to landscape. Portrait play still works.<button type="button" aria-label="Dismiss orientation reminder">×</button></div>
   <button id="vb-tools-open" type="button">MODES + CONTROLS</button>
   <div id="vb-save-status" role="status" aria-live="polite">Local save is active on this device. Verified email sign-in on HRR Studios enables private cloud sync.</div>
   <canvas id="gameCanvas"></canvas>
@@ -59,7 +64,7 @@
       <p id="vb-mode-description">Medium uses the standard challenge. Endless modes keep adding tougher waves.</p><p>Void Forge upgrades are checked at the start of each run. Higher Forge levels increase enemy strength and wave size, so a powerful ship faces a tougher breach.</p>
       <div class="tool-row"><button id="vb-start-mode" type="button">START SELECTED MODE</button></div>
       <h3>Sound volume</h3><div class="tool-row"><label for="vb-volume">Game audio</label><input id="vb-volume" type="range" min="0" max="100" step="5" value="70"><output id="vb-volume-value" for="vb-volume">70%</output></div>
-      <h3>All-time records on this device</h3><div class="records-grid" id="vb-all-time-records" aria-live="polite"></div>
+      <h3>Your lifetime stats and pilot rating</h3><p>Your all-time rating considers your run progress, wins, combat record, accuracy, and weapon variety. Stats and play-style feedback stay private to your save.</p><div class="records-grid" id="vb-all-time-records" aria-live="polite"></div><p class="record" id="vb-lifetime-feedback" aria-live="polite"></p>
       <h3>Phone or tablet keyboard + mouse</h3><label class="computer-toggle"><input id="vb-computer-controls" type="checkbox"><span>Use computer controls on this device<p>Turn this on when a keyboard and mouse or trackpad are connected. This hides touch controls. Your choice is saved on this device.</p></span></label>
       <h3>Keyboard controls</h3><p>Tap a button, then press the key you want. Movement defaults also accept arrow keys.</p>
       <div class="control-grid" id="vb-control-grid"></div>
@@ -126,6 +131,25 @@
       syncButton();
     })();
   </script>
-  <script src="game.js?v=20261216-auth-sync-policy"></script>
+  <script>
+    (() => {
+      const hint = document.getElementById('orientationHint');
+      const close = hint.querySelector('button');
+      const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+      let dismissed = false, shown = false, hideTimer = 0;
+      const sync = () => {
+        const portrait = window.matchMedia && window.matchMedia('(orientation: portrait)').matches;
+        if (!isTouch || dismissed || !portrait) { hint.classList.remove('visible'); clearTimeout(hideTimer); return; }
+        if (shown) return;
+        shown = true; hint.classList.add('visible');
+        hideTimer = setTimeout(() => hint.classList.remove('visible'), 9000);
+      };
+      close.addEventListener('click', () => { dismissed = true; hint.classList.remove('visible'); clearTimeout(hideTimer); });
+      window.addEventListener('orientationchange', () => setTimeout(sync, 250));
+      window.addEventListener('resize', sync, {passive:true});
+      sync();
+    })();
+  </script>
+  <script src="game.js?v=20261216-lifetime-sync"></script>
 </body>
 </html>

@@ -103,10 +103,11 @@ class Pickup{
     if(!OPT.reduceMotion)c.rotate(this.age*2);c.shadowBlur=14;c.shadowColor=d.col;c.fillStyle='#0a1220';c.strokeStyle=OPT.colorSafe?'#ffffff':d.col;c.lineWidth=OPT.colorSafe?3:2;c.beginPath();for(let i=0;i<6;i++){const a=i*Math.PI/3;c.lineTo(Math.cos(a)*12,Math.sin(a)*12);}c.closePath();c.fill();c.stroke();
     if(!OPT.reduceMotion)c.rotate(-this.age*2);c.fillStyle=d.col;c.shadowBlur=6;c.font='bold 13px "Courier New"';c.textAlign='center';c.textBaseline='middle';c.fillText(d.ch,0,1);if(OPT.colorSafe){const label={heal:'HP',rapid:'RATE',quad:'DMG',nova:'NOVA'}[this.t];c.fillStyle='#fff';c.font='bold 8px "Courier New"';c.fillText(label,0,24);}c.restore();}
 }
-let SAVE={kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bestPilotRating:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol'};
+let SAVE={kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bestPilotRating:0,bestLifetimeRating:0,runsPlayed:0,wavesReached:0,activeSeconds:0,bulletsFired:0,bulletsHit:0,weaponUse:{},bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol'};
 try{Object.assign(SAVE,JSON.parse(STORE.getItem('vb_save')||'{}'));}catch(e){}
 const persist=()=>{try{STORE.setItem('vb_save',JSON.stringify(SAVE));}catch(e){}};
-const fixSave=()=>{SAVE.forge=SAVE.forge&&typeof SAVE.forge==='object'?SAVE.forge:{};const g=Array.isArray(SAVE.guns)?SAVE.guns:[];SAVE.guns=g.includes('pistol')?g:['pistol',...g];if(!SAVE.gun)SAVE.gun='pistol';};fixSave();
+const fixSave=()=>{SAVE.forge=SAVE.forge&&typeof SAVE.forge==='object'?SAVE.forge:{};const g=Array.isArray(SAVE.guns)?SAVE.guns:[];SAVE.guns=g.includes('pistol')?g:['pistol',...g];if(!SAVE.gun)SAVE.gun='pistol';['kills','bosses','wins','deathless','bestWave','bestPilotRating','bestLifetimeRating','runsPlayed','wavesReached','activeSeconds','bulletsFired','bulletsHit'].forEach(k=>SAVE[k]=Math.max(0,Number(SAVE[k])||0));SAVE.weaponUse=SAVE.weaponUse&&typeof SAVE.weaponUse==='object'&&!Array.isArray(SAVE.weaponUse)?SAVE.weaponUse:{};Object.keys(SAVE.weaponUse).forEach(k=>SAVE.weaponUse[k]=Math.max(0,Number(SAVE.weaponUse[k])||0));};fixSave();
+const lifetimePilotRating=()=>{const runs=Math.max(1,Number(SAVE.runsPlayed)||0),accuracy=Number(SAVE.bulletsFired)>0?Math.min(100,100*(Number(SAVE.bulletsHit)||0)/Number(SAVE.bulletsFired)):0,progress=Math.min(2,(Number(SAVE.wavesReached)||0)/runs/6),combat=Math.min(2,(Number(SAVE.kills)||0)/(runs*35)*2),victories=Math.min(2,(Number(SAVE.wins)||0)/runs*10),aim=Math.min(2,accuracy/40),arsenal=Math.min(1,Object.values(SAVE.weaponUse).filter(n=>n>0).length/5);return Math.max(1,Math.min(10,Math.round(1+progress+combat+victories+aim+arsenal)));};
 // ── VOID FORGE: permanent upgrades (bought with banked coins). Capped so they help, never trivialise the game. ──
 const FORGE=[
  {id:'hull',  name:'HULL PLATING',    icon:'🛡',max:5,cost:[70,120,190,280,420], desc:l=>`+${10*l} max HP`,                       apply:(p,l)=>{p.maxHp+=10*l;p.hp=p.maxHp;}},
@@ -1145,7 +1146,7 @@ class Game{
     this.score=0;this.coins=0;this.wave=0;this.totalKills=0;this.bossKills=0;
     this.bullets=[];this.enemies=[];this.parts=[];this.shockwaves=[];this.floats=[];this.bolts=[];this.pickups=[];this.wells=[];this.endless=String(this.runMode||'normal').endsWith('Endless');this._nr=false;
     this.paused=false;this.rewardVisible=false;this.deathCount=0;this._lbRank=-1;this.earned=0;this._bk=0;this.newSkin=null;
-    this.wStats.reset();this._wavePerfect=false;this._cf=0;this._applyForge();this._prevHp=this.player.hp;this._bestCombo=0;this._runT=0;
+    this.wStats.reset();this._wavePerfect=false;this._cf=0;this._applyForge();this._prevHp=this.player.hp;this._bestCombo=0;this._runT=0;SAVE.runsPlayed++;persist();
     this.showTutorial=true;this.tutorialT=0;this.tutorialStep=0;
     this._nextWave();
   }
@@ -1299,7 +1300,7 @@ class Game{
     p.update(dt,this.keys,ax,ay,shooting,bs,ps);
     if(p.novaCD<=0&&p.nova>=100&&!this._nr){this._nr=true;this.floats.push(new FloatText(p.x,p.y-34,'NOVA READY!','#7ffcff',16));sfx.combo();}else if(p.nova<100||p.novaCD>0)this._nr=false;
     const nk=!!(actionDown(this.keys,'nova')||this.keys._nova);if(nk&&!this._nk)this._fireNova();this._nk=nk;
-    if(bs.length>prevLen)this.wStats.fired+=bs.length-prevLen;
+    if(bs.length>prevLen){const fired=bs.length-prevLen;this.wStats.fired+=fired;SAVE.bulletsFired+=fired;SAVE.weaponUse[p.weapon]=(Number(SAVE.weaponUse[p.weapon])||0)+fired;}
     if(p.hp<this._prevHp){this._wavePerfect=false;this.wStats.dmgTaken+=this._prevHp-p.hp;}
     this._prevHp=p.hp;
     es.forEach(e=>e.update(dt,p,bs,ps));
@@ -1319,7 +1320,7 @@ class Game{
       es.forEach(e=>{
         if(e.dead||b.dead||b.hits.has(e))return;
         if(segDist(b,e)<e.sz){
-          this.wStats.hit++;e.damage(b.dmg,ps);
+          this.wStats.hit++;SAVE.bulletsHit++;e.damage(b.dmg,ps);
           if(b.skinFx){const fx=b.skinFx,ic=fx==='ring'?'#b58cff':fx==='metal'?'#d7e4f2':fx==='shard'?'#b7e8ff':fx==='arc'?'#42f5e8':fx==='nova'?'#ff9c38':fx==='rift'?'#a78bff':'#ffffff';if(this.shockwaves.length<48)this.shockwaves.push(new Shockwave(e.x,e.y,ic,fx==='nova'?42:fx==='rift'?34:24));const n=fx==='nova'?10:6;for(let j=0;j<n;j++){const a=Math.PI*2*j/n;ps.push(new Particle(e.x,e.y,Math.cos(a)*rand(55,145),Math.sin(a)*rand(55,145),ic,.22,fx==='shard'?3.5:2.5,true,fx==='shard'||fx==='metal'));}}if(GQ>0&&OPT.nums&&fl.length<36)fl.push(new FloatText(e.x+rand(-10,10),e.y-e.sz-4,String(Math.floor(b.dmg)),'#fff',11));
           if(b.chain)this._chain(e,b.dmg*.7,b.chain,ps);
           if(b.bh){this._well(b.x,b.y);b.dead=true;}else if(b.explode){this._explode(b.x,b.y,b.dmg,ps,b.star?'#ffe14a':null,b.star?125:0);b.dead=true;}else if(b.pierce){b.hits.add(e);}else{b.dead=true;for(let i=0;i<5;i++)ps.push(new Particle(b.x,b.y,rand(-95,95),rand(-95,95),b.col,.14,2));}
@@ -1671,7 +1672,7 @@ class Game{
   _saveBackupRect(){return{x:12,y:H-54,w:IS_TOUCH?192:176,h:40};}
   _resetAll(){
     VB_BACKUP_KEYS.forEach(k=>STORE.removeItem(k));
-    Object.assign(SAVE,{kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bestPilotRating:0,bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0});
+    Object.assign(SAVE,{kills:0,bosses:0,wins:0,deathless:0,bestWave:0,bestPilotRating:0,bestLifetimeRating:0,runsPlayed:0,wavesReached:0,activeSeconds:0,bulletsFired:0,bulletsHit:0,weaponUse:{},bank:0,owned:[],sel:'vanguard',forge:{},guns:['pistol'],gun:'pistol',endlessBest:0});
     HS=0;leaderboard=[];unlockedAch=new Set();Object.assign(OPT,{shake:true,nums:true,fps:false,reduceMotion:false,colorSafe:false,largeHud:false,volume:70,computerControls:false,controls:Object.assign({},DEFAULT_CONTROLS)});
     acceptPrivacy();persist();STORE.setItem('vb_ver','10.7');GAME_HOOKS._pct=-1;if(!vbCloudUid){localStorage.removeItem('vb_cloud_owner_uid');localStorage.removeItem('vb_cloud_local_change_at');const activeUid=window.parent!==window?window.parent.__hrrCloudAccountUid:null;if(activeUid)setTimeout(()=>window.__vbCloudAuthChanged(activeUid),0);}
     sfx.epic();this.fx.addFlash('#ff2244',.4);
@@ -1699,7 +1700,7 @@ class Game{
     c.save();c.fillStyle=h?'rgba(8,22,40,.95)':'rgba(4,10,20,.85)';c.strokeStyle=on?'rgba(0,245,255,.7)':'rgba(120,130,150,.5)';if(h){c.shadowBlur=10;c.shadowColor='#00f5ff';}c.lineWidth=1.5;c.fillRect(r.x,r.y,r.w,r.h);c.strokeRect(r.x,r.y,r.w,r.h);c.restore();
     c.fillStyle=on?'#00f5ff':'rgba(150,160,175,.9)';c.font='bold 11px "Courier New"';c.textAlign='center';c.fillText(on===null?label:label+(on?': ON':': OFF'),r.x+r.w/2,r.y+r.h/2+4);
   }
-  _endRun(){SAVE.bank+=Math.max(0,this.earned-this._bk);this._bk=this.earned;SAVE.bestWave=Math.max(SAVE.bestWave,Math.min(this.wave,this.TOTAL));if(this.endless)SAVE.endlessBest=Math.max(SAVE.endlessBest||0,this.wave);this._skinCheck();persist();}
+  _endRun(){SAVE.bank+=Math.max(0,this.earned-this._bk);this._bk=this.earned;SAVE.bestWave=Math.max(SAVE.bestWave,Math.min(this.wave,this.TOTAL));SAVE.wavesReached+=Math.max(0,Number(this.wave)||0);if(this.endless)SAVE.endlessBest=Math.max(SAVE.endlessBest||0,this.wave);SAVE.bestLifetimeRating=Math.max(Number(SAVE.bestLifetimeRating)||0,lifetimePilotRating());this._skinCheck();persist();}
   _skinCheck(){SKINS.forEach(k=>{if(k.prog&&!ownedSkin(k)){const[a,b]=k.prog();if(a>=b){SAVE.owned.push(k.id);this.newSkin=k.name;this.achPop.trigger({id:'skin_'+k.id,name:k.name,desc:'NEW SKIN UNLOCKED',icon:'🚀'});}}});}
   _skinRect(i){return{x:36+(i%4)*224,y:124+Math.floor(i/4)*194,w:208,h:178};}
   _skinPageRect(dir){return{x:dir<0?W/2-154:W/2+64,y:548,w:90,h:34};}
@@ -2133,7 +2134,7 @@ class Game{
   run(){
     let last=0;
     const loop=ts=>{if(document.hidden){last=ts;requestAnimationFrame(loop);return;}const raw=last?(ts-last)/1000:0,dt=Math.min(raw,.05);last=ts;this._rawdt=raw;
-      if((this.state===ST.PLAY||this.state===ST.BOSS)&&!this.paused&&!document.hidden)this._runT=(this._runT||0)+raw;
+      if((this.state===ST.PLAY||this.state===ST.BOSS)&&!this.paused&&!document.hidden){this._runT=(this._runT||0)+raw;SAVE.activeSeconds+=raw;}
       if(AUTO&&this.state===ST.PLAY&&!this.paused&&this.waveTrans<=0&&!document.hidden){
         if(raw>.1){this._as=0;this._an=0;}
         else{this._as=(this._as||0)+raw;this._an=(this._an||0)+1;
@@ -2192,9 +2193,9 @@ function vbDownloadBackup(label){
     a.href=url;a.download='void-breach-'+(label||'backup')+'-'+new Date().toISOString().replace(/[:.]/g,'-')+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);return true;
   }catch(e){console.error(e);return false;}
 }
-let vbCloudUid=null,vbCloudTimer=null,vbCloudSaving=false,vbCloudPending=false,vbCloudLoading=false,vbCloudSignature='',vbCloudStatus='Local save is active on this device. Guest play stays on this device; verified email sign-in on HRR Studios enables private cloud sync.';
-function vbCloudSetStatus(text){vbCloudStatus=text;const live=document.getElementById('vb-save-status');if(live)live.textContent=text;const node=document.getElementById('vb-sm-status');if(node&&document.getElementById('vb-save-manager')?.classList.contains('open'))node.textContent=text;}
-function vbCloudErrorMessage(error,action){const code=error&&error.code||'';if(code==='permission-denied')return 'Cloud '+action+' was denied. Confirm your email is verified, then sign out and back in. Your device save is still here.';if(code==='unauthenticated')return 'Your sign-in expired. Sign out and back in to reconnect cloud saves. Your device save is still here.';if(code==='unavailable'||code==='deadline-exceeded'||code==='network-request-failed')return 'Cloud '+action+' could not reach Firebase. Check your internet connection; your device save is still here.';if(code==='resource-exhausted')return 'This save is too large for cloud storage. Your device save is still here.';return 'Cloud '+action+' failed ('+(code||'unknown error')+'). Your device save is still here; leave the game open and try again.';}
+let vbCloudUid=null,vbCloudTimer=null,vbCloudStatusTimer=null,vbCloudSaving=false,vbCloudPending=false,vbCloudLoading=false,vbCloudSignature='',vbCloudStatus='Local save is active on this device. Guest play stays on this device; verified email sign-in on HRR Studios enables private cloud sync.';
+function vbCloudSetStatus(text){clearTimeout(vbCloudStatusTimer);vbCloudStatus=text;const live=document.getElementById('vb-save-status');if(live)live.textContent=text;const node=document.getElementById('vb-sm-status');if(node&&document.getElementById('vb-save-manager')?.classList.contains('open'))node.textContent=text;if(/failed|denied|could not reach|expired|too large|rejected/i.test(text)){vbCloudStatusTimer=setTimeout(()=>{if(vbCloudStatus!==text)return;const fallback='Progress is saved on this device. Cloud sync will retry after your next progress change.';vbCloudStatus=fallback;if(live)live.textContent=fallback;if(node&&document.getElementById('vb-save-manager')?.classList.contains('open'))node.textContent=fallback;},8000);}}
+function vbCloudErrorMessage(error,action){const code=error&&error.code||'';if(code==='permission-denied')return 'Cloud '+action+' was denied. Confirm your email is verified, then sign out and back in. Your device save is still here.';if(code==='unauthenticated')return 'Your sign-in expired. Sign out and back in to reconnect cloud saves. Your device save is still here.';if(code==='unavailable'||code==='deadline-exceeded'||code==='network-request-failed')return 'Cloud '+action+' could not reach Firebase. Check your internet connection; your device save is still here.';if(code==='resource-exhausted')return 'This save is too large for cloud storage. Your device save is still here.';const detail=String(error&&error.message||'').replace(/\s+/g,' ').slice(0,110);return 'Cloud '+action+' failed ('+(code||'unknown error')+(detail?': '+detail:'')+'). Your device save is still here; leave the game open and try again.';}
 function vbCollectCloudData(){
   persist();saveAch();saveOpt();STORE.setItem('vb_hs',String(HS||0));STORE.setItem('vb_lb',JSON.stringify(leaderboard||[]));
   const data={};VB_BACKUP_KEYS.forEach(k=>{const v=STORE.getItem(k);if(v!==null)data[k]=v;});if(!data.vb_save)data.vb_save=JSON.stringify(SAVE);return data;
@@ -2236,7 +2237,7 @@ async function vbCloudFlush(){
 }
 function vbScheduleCloudSave(delay=8000){if(!vbCloudUid||vbCloudLoading)return;clearTimeout(vbCloudTimer);vbCloudTimer=setTimeout(vbCloudFlush,delay);}
 window.addEventListener('vb-local-save-change',()=>{if(vbCloudUid){vbCloudSetStatus('Progress saved on this device. Cloud sync is queued.');vbScheduleCloudSave();}else vbCloudSetStatus('Progress saved on this device. Guest / signed-out play does not sync to the cloud; use a verified email account on HRR Studios to enable private sync.');});
-window.addEventListener('pagehide',()=>{if(vbCloudUid)vbCloudFlush();});
+window.addEventListener('pagehide',()=>{persist();if(vbCloudUid)vbCloudFlush();});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&vbCloudUid)vbCloudFlush();});
 window.__vbCloudAuthChanged=async function(uid,accessStatus){
   if(uid===vbCloudUid){if(!uid&&accessStatus)vbCloudSetStatus(accessStatus);return;}clearTimeout(vbCloudTimer);vbCloudTimer=null;vbCloudUid=uid||null;vbCloudSignature='';
@@ -2277,10 +2278,12 @@ window.addEventListener('error',function(){try{if(window.parent!==window)window.
   let selectedMode='normal',captureAction=null,pausedByTools=false;
   const modeCopy={easy:'Easy reduces enemy strength and spawn counts. Finish the 12-wave campaign.',normal:'Medium uses the standard challenge. Endless modes keep adding tougher waves.',hard:'Hard increases enemy strength and numbers. Finish the 12-wave campaign.',easyEndless:'Easy Endless continues forever with gentler scaling.',normalEndless:'Medium Endless continues forever with standard scaling.',hardEndless:'Hard Endless never stops; waves and enemies keep getting tougher.'};
   const modeName={easy:'EASY · 12 WAVES',normal:'MEDIUM · 12 WAVES',hard:'HARD · 12 WAVES',easyEndless:'EASY ENDLESS',normalEndless:'MEDIUM ENDLESS',hardEndless:'HARD ENDLESS'};
-  const drawRecords=()=>{const items=[['ALL-TIME HIGH SCORE',Number(HS||0).toLocaleString()],['BEST WAVE',Number(SAVE.bestWave||0)],['BEST PILOT RATING',`${Number(SAVE.bestPilotRating||0)}/10`],['TOTAL ENEMIES DEFEATED',Number(SAVE.kills||0).toLocaleString()],['CAMPAIGN WINS',Number(SAVE.wins||0)],['BEST ENDLESS WAVE',Number(SAVE.endlessBest||0)]];recordGrid.replaceChildren(...items.map(([label,value])=>{const card=document.createElement('div');card.className='record';const title=document.createElement('span');title.textContent=label;const strong=document.createElement('strong');strong.textContent=value;card.append(title,strong);return card;}));};
   const keyLabel=code=>({ShiftLeft:'LEFT SHIFT',ShiftRight:'RIGHT SHIFT',Space:'SPACE',ArrowUp:'↑',ArrowDown:'↓',ArrowLeft:'←',ArrowRight:'→',ControlLeft:'LEFT CTRL',AltLeft:'LEFT ALT'}[code]||String(code||'').replace(/^Key/,'').replace(/^Digit/,'').toUpperCase());
   const drawControls=()=>{controls.replaceChildren();Object.entries({up:'MOVE UP',down:'MOVE DOWN',left:'MOVE LEFT',right:'MOVE RIGHT',dash:'DASH',nova:'VOID NOVA',pause:'PAUSE',mute:'MUTE'}).forEach(([action,label])=>{const text=document.createElement('span');text.textContent=label;const button=document.createElement('button');button.type='button';button.textContent=captureAction===action?'PRESS A KEY…':keyLabel(OPT.controls[action]);button.setAttribute('aria-label',`Remap ${label}`);button.addEventListener('click',()=>{captureAction=action;button.textContent='PRESS A KEY…';button.focus();});controls.append(text,button);});};
   const chooseMode=mode=>{selectedMode=mode;modeGrid.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));modeDescription.textContent=modeCopy[mode];};
+  const formatWeapon=id=>({pistol:'Pulse Pistol',twin:'Twin Pistols',burst:'Burst Cannon',shotgun:'Scatter Cannon',smg:'Neural SMG',lance:'Void Lance',rocket:'Rocket Cannon',flame:'Plasma Flamer',tesla:'Tesla Arc',rail:'Railgun',star:'Star Flash',seeker:'Seeker Swarm',blackhole:'Black Hole'}[id]||String(id||'Unknown').toUpperCase());
+  const lifetimeFeedback=()=>{const counts=Object.entries(SAVE.weaponUse||{}).filter(([,n])=>Number(n)>0).sort((a,b)=>Number(b[1])-Number(a[1])),fired=Number(SAVE.bulletsFired)||0,hits=Number(SAVE.bulletsHit)||0,accuracy=fired?Math.min(100,Math.round(hits/fired*100)):0,minutes=Math.max(1,(Number(SAVE.activeSeconds)||0)/60),pace=(Number(SAVE.kills)||0)/minutes,variety=counts.length;let style=accuracy>=65?'Precision pilot':pace>=18?'Aggressive interceptor':variety>=5?'Arsenal explorer':'Adaptive pilot';if(!fired)return 'Finish a run to unlock your private play-style feedback.';return `${style} · Most-used weapon: ${formatWeapon(counts[0]&&counts[0][0])} · Lifetime accuracy: ${accuracy}%. These insights use only your saved play data.`;};
+  const drawRecords=()=>{const seconds=Number(SAVE.activeSeconds)||0,items=[['ALL-TIME PILOT RATING',`${lifetimePilotRating()}/10`],['ALL-TIME HIGH SCORE',Number(HS||0).toLocaleString()],['BEST WAVE',Number(SAVE.bestWave||0)],['BEST RUN RATING',`${Number(SAVE.bestPilotRating||0)}/10`],['TOTAL ENEMIES DEFEATED',Number(SAVE.kills||0).toLocaleString()],['PROJECTILES FIRED',Number(SAVE.bulletsFired||0).toLocaleString()],['LIFETIME ACCURACY',`${Number(SAVE.bulletsFired)?Math.min(100,Math.round((Number(SAVE.bulletsHit)||0)/Number(SAVE.bulletsFired)*100)):0}%`],['PLAY TIME',`${Math.floor(seconds/3600)}h ${Math.floor(seconds%3600/60)}m`],['CAMPAIGN WINS',Number(SAVE.wins||0)],['BEST ENDLESS WAVE',Number(SAVE.endlessBest||0)]];recordGrid.replaceChildren(...items.map(([label,value])=>{const card=document.createElement('div');card.className='record';const title=document.createElement('span');title.textContent=label;const strong=document.createElement('strong');strong.textContent=value;card.append(title,strong);return card;}));document.getElementById('vb-lifetime-feedback').textContent=lifetimeFeedback();};
   volume.value=String(clamp(Number(OPT.volume)||0,0,100));volumeValue.value=`${volume.value}%`;volumeValue.textContent=`${volume.value}%`;
   computerControls.checked=!!OPT.computerControls;
   computerControls.addEventListener('change',()=>{OPT.computerControls=computerControls.checked;G.touch.isMobile=IS_TOUCH&&!OPT.computerControls;G.touch.reset();saveOpt();});
