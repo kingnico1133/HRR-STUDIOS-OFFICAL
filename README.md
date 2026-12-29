@@ -1,49 +1,50 @@
 # HRR Studios
 
-The official website repository for **HRR Studios**, an independent game-development studio.
+This is the website for HRR Studios. It's where we share our games, experiments, and whatever we're working on next.
 
 > We build worlds that weren't meant to exist.
 
-## Website
+## The website
 
-The site is a lightweight, static HTML/CSS/JavaScript project. It currently includes:
+The site is built with regular HTML, CSS, and JavaScript. There isn't a build step or package install needed to run it locally.
 
-- **Home page** — studio introduction and lore.
-- **Games page** — a playable archive featuring *VOID BREACH: LITE*.
-- **Updates section** — studio progress updates.
-- **Join section** — an application link for people interested in the studio.
+- **Home** — an introduction to the studio and a preview of VOID BREACH.
+- **Games** — the games and playable projects currently available.
+- **VOID BREACH** — the full browser game.
+- **Updates** — notes about changes to the website and games.
+- **Privacy** — information about data and privacy.
 
-## Project files
+## A few useful files
 
-| File | Purpose |
+| File | What it's for |
 | --- | --- |
-| `index.html` | Main HRR Studios website |
-| `games.html` | Games archive and embedded game page |
-| `game.html` | Game implementation |
+| `index.html` | Main studio page |
+| `games.html` | Games page |
+| `game.html` | Lightweight game preview |
+| `void-breach.html` | Full VOID BREACH game |
+| `updates.html` | Change log |
+| `privacy.html` | Privacy information |
 
-## Run locally
+## Running it locally
 
-No build step or package installation is required.
+1. Clone or download the repository.
+2. Open `index.html` in a modern browser.
 
-1. Download or clone this repository.
-2. Open `index.html` in a modern web browser.
-3. Use the navigation to visit the games page and other sections.
+That's it for the static site. A few fonts and external services may need an internet connection.
 
-Some visual styling loads Google Fonts, so those fonts require an internet connection. The site itself is made from static files.
+## Publishing
 
-## Deployment
+The site is hosted with GitHub Pages. Changes pushed to the `main` branch are published automatically, although it can take a little while for the live site to catch up.
 
-GitHub Pages is already configured for this repository and automatically builds the site when changes are pushed to `main`. Deployments can take a few minutes.
+## A note about security
 
-## Security note
+The old browser-only admin panel was removed because a password check stored in front-end code or browser storage isn't a safe way to protect shared publishing tools. Don't put passwords, private information, or publishing credentials in the website's source files.
 
-The former browser-only admin panel was removed because its password check and browser storage were not secure or shared between visitors. Do not put passwords, private information, or publishing credentials in front-end code. If shared update management is needed later, use a trusted server-side service.
+## Get in touch
 
-## Contact and community
-
-- YouTube: [HRR Studios](https://www.youtube.com/channel/UCC9YsbvIczQLatE1KFsD7YA)
-- Contact: hrrstudiosofficial@gmail.com
+- [HRR Studios on YouTube](https://www.youtube.com/channel/UCC9YsbvIczQLatE1KFsD7YA)
+- hrrstudiosofficial@gmail.com
 
 ---
 
-HRR Studios — official website source.
+HRR Studios
